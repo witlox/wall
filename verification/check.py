@@ -11,7 +11,8 @@ import hashlib, json, pathlib, re, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATUSES = ("SPECIFIED", "MODELLED", "PROVEN", "ENFORCED")
-CAPS = {"crates/monitor": 1000, "crates/engine": 2000}
+# Decision 54: everything of ours that runs in the monitor counts together.
+CAPS = {"the monitor": (("region", "tables", "plan", "wall", "monitor"), 2000), "the engine": (("engine",), 2000)}
 ID = r"I-[A-Z]\d+"
 WHEN = ("@runs", "@waits-code", "@waits-monitor", "@waits-hardware")
 
@@ -23,7 +24,7 @@ def code(path):
 
 
 def statement_files():
-    return sorted([ROOT / "specs/theorem.md", ROOT / "verification/theorem/Statement.lean",
+    return sorted([ROOT / "specs/theorem.md", *ROOT.glob("verification/*/Statement.lean"),
                    *ROOT.glob("verification/*/Spec.lean")])
 
 
@@ -35,8 +36,8 @@ def digests():
 def gates():
     errors = []
     manifest = json.loads((ROOT / "verification/manifest.json").read_text())
-    lean = "".join((ROOT / f"verification/theorem/{n}.lean").read_text()
-                   for n in ("Statement", "Proof"))
+    lean = "".join((ROOT / f"verification/{part}/{n}.lean").read_text()
+                   for part in ("theorem", "bridge") for n in ("Statement", "Proof"))
     clauses = set(re.findall(r"^\| \*\*\(([A-Z])\)\*\*", (ROOT / "specs/theorem.md").read_text(), re.M))
     sources = [p for p in ROOT.glob("crates/*/src/**/*.rs")]
 
@@ -60,9 +61,11 @@ def gates():
         for kind, value in re.findall(r"(lean|unit|code|test):([\w./:]+)", evidence):
             kinds.add(kind)
             if kind == "lean":
-                last = re.escape(value.split(".")[-1])
-                ok = re.search(rf"^(def|theorem|structure|inductive|abbrev) (\w+\.)*{last}\b|^  {last}\b.* :",
-                               lean, re.M)
+                *parents, last = value.split(".")
+                ok = re.search(rf"^(def|theorem|structure|inductive|abbrev) {re.escape(value)}(?![\w.])", lean, re.M)
+                # A field counts only in the structure that the evidence names.
+                block = parents and re.search(rf"^structure {parents[-1]}\b.*?(?=\n\S)", lean, re.M | re.S)
+                ok = ok or block and re.search(rf"^  {last}\b.* :", block[0], re.M)
             elif kind == "unit":
                 ok = value in manifest["units"]
             else:
@@ -111,10 +114,13 @@ def gates():
                 errors.append(f"{path.relative_to(ROOT)}: contains {word.strip()}")
 
     # 5. Size.
-    for crate, cap in CAPS.items():
-        size = sum(len(code(p).splitlines()) for p in ROOT.glob(f"{crate}/src/**/*.rs"))
-        if size > cap:
-            errors.append(f"{crate}: {size} lines, the cap is {cap}")
+    for part, (crates, cap) in CAPS.items():
+        size = sum(len(code(p).splitlines()) for c in crates for p in ROOT.glob(f"crates/{c}/src/**/*.rs"))
+        if size >= cap:
+            errors.append(f"{part}: {size} lines, the cap is {cap}")
+    counted = {c for crates, _ in CAPS.values() for c in crates} | {"acceptance"}  # which only tests
+    for crate in sorted({p.name for p in ROOT.glob("crates/*") if p.is_dir()} - counted):
+        errors.append(f"crates/{crate}: counts for no cap in check.py")
 
     # 6. Every rule has a scenario, and every scenario names a rule and says whether it runs.
     told = set()
@@ -174,7 +180,8 @@ def self_test():
         "no verification unit": add("crates/region/src/other_kernel.rs", "pub const fn x() {}\n"),
         "Rust copies": add("verification/region_kernel/copy.rs", ""),
         "contains sorry": edit("verification/theorem/Proof.lean", "exact h.wiped g hg", "sorry"),
-        "the cap is": add("crates/monitor/src/main.rs", "static X: u8 = 0;\n" * 1001),
+        "the cap is": add("crates/monitor/src/main.rs", "static X: u8 = 0;\n" * 2000),
+        "counts for no cap": add("crates/board/src/lib.rs", ""),
         "differ": add("verification/ghost/request.json", "{}"),
         "names no rule": edit("specs/features/cores.feature", "@I-K1 ", ""),
         "which no table has": edit("specs/features/cores.feature", "@I-K1 ", "@I-K1 @I-K99 "),

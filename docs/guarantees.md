@@ -10,7 +10,8 @@ What wall is meant to promise, and how far each promise has got. The exact words
 | Nobody can take a device from a running brick | proved in a model |
 | A running brick never gets more memory | proved in a model |
 | A channel has two named ends, and nobody else can join it | proved in a model |
-| Another brick cannot run on, interrupt or stop your cores | written down |
+| Another brick cannot run on your cores, and the monitor does not stop you for what another brick does | proved in a model, without channels and devices |
+| Another brick cannot interrupt your cores | written down |
 | What cannot be checked does not start | written down |
 | Only what the signed configuration names runs | written down |
 

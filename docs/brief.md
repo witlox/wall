@@ -36,13 +36,14 @@ storage features, scheduling. Any orchestrator can sit on top.
 
 1. An unmodified image runs on one AMD Zen 4 machine, next to a hostile neighbour with root in its own brick, and
    every attack in the suite fails.
-2. The engine stays under 2,000 lines and the monitor under 1,000, checked on every commit.
+2. The engine stays under 2,000 lines, and so does everything of ours that runs in the monitor, checked on every
+   commit.
 3. Every rule the theorem needs is proved or enforced, and the rest is on a list of assumptions.
 4. Someone outside the project has reviewed the monitor before it protects anything real.
 
 ## When to stop
 
-If the monitor passes 2,000 lines or needs to emulate a device, stop and think again. Do not swap in a bigger
+If the monitor reaches 2,000 lines or needs to emulate a device, stop and think again. Do not swap in a bigger
 monitor: small is the point. Without the monitor, bricks that do not trust each other get a machine each.
 
 [Tyche](https://arxiv.org/abs/2507.12364) was the fallback at first and no longer is. It has about 10,000 lines of

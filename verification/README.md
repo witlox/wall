@@ -9,6 +9,8 @@ How a sentence about isolation becomes a proof about compiled code, and what che
 specs/theorem.md            words, approved by the owner
 theorem/Statement.lean      the same in Lean, approved by the owner
 theorem/Proof.lean          the claims follow from the rules WF and Admit
+bridge/Statement.lean       how the functions are used, and that this is enough, for the owner to approve
+bridge/Proof.lean           a monitor that uses them so takes only steps of the theorem's machine
 specs/invariants.md         each rule, and how far it has got
 <unit>/Spec.lean            what a few Rust functions must decide, approved by the owner
 <unit>/Proof.lean           the compiled functions decide exactly that
@@ -30,8 +32,8 @@ means.
 |---|---|---|
 | `make check` | the gates below, then their self-test | seconds |
 | `make test` | formatting, clippy, Rust tests | seconds |
-| `make` | both, and the theorem | seconds |
-| `make verify` | the theorem and every unit | about a minute per unit |
+| `make` | both, the theorem and the bridge | seconds |
+| `make verify` | the theorem, the bridge and every unit | about a minute per unit |
 | `make approved` | fails while a statement file differs from what the owner approved | seconds |
 | `make approve` | records the approval. For the owner only | seconds |
 
@@ -43,24 +45,27 @@ means.
 - a clause of the theorem has no invariant, or a document, proof or source file names an invariant that is not defined
 - a `kernel.rs` has no proof, a proved function has no caller, or Rust is copied into `verification/`
 - a proof contains `sorry`, `native_decide` or a new axiom
-- the engine or the monitor grows past its size cap
+- the engine, or everything of ours that runs in the monitor, grows past its size cap
 - a rule has no scenario in `specs/features/`, or a scenario names no rule or does not say whether it runs
 
-The self-test breaks a copy of the repository in 17 such ways and expects every defect to be caught.
+The self-test breaks a copy of the repository in 18 such ways and expects every defect to be caught.
 
 ## What the proofs rest on
 
 `verification/verify.py` accepts two of Lean's own axioms, `propext` and `Quot.sound`, and nothing else. Lean checks
-the theorem and a second checker, nanoda, replays it. Anneal compiles the functions from `crates/` and checks the
-proofs against the result. No proof covers the assumptions A1 to A6 in [specs/theorem.md](../specs/theorem.md), the
-loop in `admit` and `build` around the proved functions, or the step from the rules in the model to the code. Closing
-that last one is phase 1 in [docs/status.md](../docs/status.md).
+the theorem and the bridge, and a second checker, nanoda, replays them. Each `def Name : Prop` in a
+`Statement.lean` has to be proved exactly as it stands there. Anneal compiles the functions from `crates/`
+and checks the proofs against the result. No proof covers the assumptions A1 to A6 in
+[specs/theorem.md](../specs/theorem.md) or the code around the proved functions, such as the loops in `admit` and
+`build`. What that code has to do is written down as W1 to W9 in
+[the architecture](../specs/architecture/architecture.md), and scenarios have to show it. The bridge uses W1 to W8. It
+leaves out channels, devices, and which plan is accepted. Its `Statement.lean` lists all that it leaves out.
 
 ## Approval
 
-A proof is worth as much as the claim it proves, so the owner approves the claims: `specs/theorem.md`, `Statement.lean`
-and every `Spec.lean`. `make approve` stores their hashes in `specs/approved.json`, and `make approved` fails after any
-change to them.
+A proof is worth as much as the claim it proves, so the owner approves the claims: `specs/theorem.md`, every
+`Statement.lean` and every `Spec.lean`. `make approve` stores their hashes in `specs/approved.json`, and `make
+approved` fails after any change to them.
 
 ## CI
 

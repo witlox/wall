@@ -7,6 +7,12 @@ Feature: Cores (clause K)
     When a plan gives thread 0 to "agent" and thread 8 to "firewall"
     Then the plan is refused and names that core
 
+  @I-S9 @I-F1 @waits-code
+  Scenario: A brick that ends does not stop its neighbour
+    Given bricks "agent" and "firewall" run on one core each
+    When "agent" touches an address that is not its own
+    Then "agent" has ended and the core of "firewall" still runs "firewall"
+
   @I-K2 @waits-hardware
   Scenario Outline: A brick cannot disturb a neighbour's core
     Given brick "agent" counts up once per second on its own core

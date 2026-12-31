@@ -2,7 +2,7 @@ ANNEAL := 0.2.0-alpha.17
 
 .PHONY: all check test verify setup approve approved
 all: check test
-	python3 verification/verify.py theorem
+	python3 verification/verify.py theorem bridge
 
 check:
 	python3 verification/check.py

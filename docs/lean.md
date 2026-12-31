@@ -7,14 +7,15 @@ What the Lean files in this repository are, why they exist and how they work. Yo
 [Lean](https://lean-lang.org) is a programming language in which you can also write down a claim and a proof of it. A
 small program, the kernel, checks every step of the proof. If a step is missing or wrong, the file does not compile.
 
-There are two kinds of Lean here:
+There are three kinds of Lean here:
 
 | Part | Is about | Files |
 |---|---|---|
 | The theorem | isolation as an idea: an imagined machine with memory, bricks and devices | `verification/theorem/` |
-| The units | a few small Rust functions each, in the form the compiler made of it | `verification/<unit>/`, now `region_kernel` and `table_kernel` |
+| The units | a few small Rust functions each, in the form the compiler made of it | `verification/<unit>/`, now `region_kernel` and `table_kernel`. `page_kernel` and `wall_kernel` have a claim and no function yet |
+| The bridge | how the two belong together: a monitor that uses these functions in the described way is such a machine | `verification/bridge/` |
 
-Both are split in the same way. One file says **what is claimed** and is meant to be read: `Statement.lean` or
+All are split in the same way. One file says **what is claimed** and is meant to be read: `Statement.lean` or
 `Spec.lean`. The other shows **that it is true**, and only the computer has to read it: `Proof.lean`.
 
 ## Why
@@ -89,8 +90,17 @@ address lies in both ranges. [Anneal](https://crates.io/crates/cargo-anneal) com
 to Lean, and the proof shows that it meets the spec for every possible input. When somebody changes the function, the
 proof is checked against the new version.
 
-The two halves are not joined yet. No proof says that the Rust check, used on a whole plan, gives what `Admit` asks
-for. That is phase 1 in [status.md](status.md).
+## How: the bridge
+
+The theorem speaks about frames and owners, the functions about numbers. The bridge joins them. Its `Statement.lean`
+describes a monitor that asks the functions and acts on their answers, and `Proof.lean` shows that everything such a
+monitor does is a step the theorem allows. The hard part is the page tables: a core walks through up to four of them,
+and the proof follows every such walk and shows that it ends in the brick's own memory. What the monitor remembers and
+what the hardware does are two different things there, so that a monitor which forgets to stop a core fails.
+
+The bridge also lists what it assumes about the code around the functions, for example that each brick of a plan is
+compared with every other one. No proof covers these assumptions. The scenarios in `specs/features/` have to show them.
+For now the bridge covers memory and cores. It has no channels, no devices, and nothing about which plan is accepted.
 
 ## What a proof does not tell you
 

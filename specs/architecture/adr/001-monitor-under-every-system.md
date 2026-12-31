@@ -1,7 +1,7 @@
 # ADR-001: A small monitor under every operating system
 
-**Status**: Accepted. Four parts are proposed: that nothing changes between start and stop (6), the size limits (10), giving up Tyche (17), and process mode as a second way to run
-**Log**: 1, 2, 4, 6, 10, 17
+**Status**: Accepted. Three parts are proposed: that nothing changes between start and stop (6), giving up Tyche (17), and process mode as a second way to run
+**Log**: 1, 2, 4, 6, 10, 17, 54
 **Clauses**: M, D, K, F
 
 ## Context
@@ -31,6 +31,6 @@ its list of system calls.
 
 - A brick needs whole cores and whole devices, so there is no overcommit and no live resize.
 - An existing image needs a kernel of its own to boot.
-- The monitor is the most trusted code, so its size is checked: 1,000 lines. At 2,000 lines, or at the first
-  emulated device, we stop and think again.
+- The monitor is the most trusted code, so its size is checked, with all of our own libraries that it uses. At 2,000
+  lines, or at the first emulated device, we stop and think again.
 - No monitor exists yet, except small prototypes in an emulator.

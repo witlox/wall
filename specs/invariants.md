@@ -31,7 +31,7 @@ the rule is right. Raise a status only when the evidence for it exists.
 | I-R1 | A free frame holds nothing | R | MODELLED | lean:WF.wiped lean:wiped_is_needed |
 | I-R2 | Registers, caches and cached table entries of a brick, those in the IOMMU included, are cleared before its cores, memory, tables, devices or domain number are used again | R | SPECIFIED | |
 | I-R3 | What a brick leaves for the next one is out of reach of every brick and device until a start gives it to a new brick, and what the plan does not use is wiped | R | MODELLED | lean:handover_out_of_reach lean:unused_is_wiped |
-| I-R4 | A brick starts only if all the memory it is granted holds what the plan names: the program where the plan says so, and nothing elsewhere | R | MODELLED | lean:Admit.checked lean:Admit.blank lean:check_is_needed |
+| I-R4 | A brick starts only if all the memory it is granted holds what the plan names: the program where the plan says so, and nothing elsewhere | R | MODELLED | lean:Admit.checked lean:Admit.blank lean:check_is_needed lean:new_brick_is_as_planned |
 | I-R5 | Before the first start, all memory that is not the monitor's is wiped, or holds a program for that start and counts as handed over, and no device reaches any | R | SPECIFIED | |
 | I-R6 | A wipe or a check of memory counts only once the CPU's caches have been written back and emptied for that memory, and nothing else can reach it any more | R | SPECIFIED | |
 | I-E1 | A plan is accepted only if every region is inside the machine | E | PROVEN | unit:region_kernel code:crates/region/src/lib.rs::admit test:crates/region/src/lib.rs::a_region_that_would_wrap_is_refused |
@@ -47,7 +47,7 @@ the rule is right. Raise a status only when the evidence for it exists.
 | I-C6 | A plan in which two bricks appear and only one of them names a channel to the other is refused | C | SPECIFIED | |
 | I-K1 | Two bricks never share a physical core, nor its hyperthreads | K | SPECIFIED | |
 | I-K2 | A brick cannot interrupt, stop or reset a core it does not hold | K | SPECIFIED | |
-| I-K3 | Cores and memory are never promised twice | K | SPECIFIED | |
+| I-K3 | Cores and memory are never promised twice | K | MODELLED | lean:Compared.coresApart lean:Compared.apart lean:cores_apart |
 | I-F1 | A trap into the monitor that the hardware does not strictly need ends the brick | F | SPECIFIED | |
 | I-F2 | A channel behind a filter opens only after the filter's rules are loaded | F | SPECIFIED | |
 | I-F3 | The monitor starts nothing when a hardware boundary it needs is missing or off | F | SPECIFIED | |

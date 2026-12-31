@@ -1,6 +1,6 @@
 # Architecture
 
-**Proposed. The owner has not approved it yet.** Which parts there are, what each one offers, who calls whom, and what
+Accepted by the owner on 2026-12-31 (decisions 53 and 54). Which parts there are, what each one offers, who calls whom, and what
 shows that each rule holds. The reasons are in the [ADRs](adr/README.md), the rules in [invariants.md](../invariants.md).
 
 What exists today: `region`, `tables` and the tests. Everything else here is a design. An adversary attacked a first
@@ -106,12 +106,12 @@ Each decision is a function over plain numbers in a `kernel.rs`, with a contract
 |---|---|---|
 | ranges: inside, apart | `I-E1`, `I-M2` | proved |
 | words of the page tables | `I-M1`, `I-M4` | proved |
-| ranges: whole pages, and inside one usable range | `I-E4`, `I-E5` | to do |
-| sets of cores: apart, and hyperthreads together | `I-K1`, `I-K3` | to do |
-| names and devices: each once, and no channel to oneself | `I-S19`, `I-C1` | to do |
-| may this plan number be accepted now | `I-S4`, `I-S17` | to do |
+| ranges: whole pages, and inside one usable range | `I-E4`, `I-E5` | contract, no code |
+| sets of cores: apart, and all of them exist. A core number stands for a whole core with its hyperthreads, so the functions for ranges do this too | `I-K1`, `I-K3` | functions proved, nothing calls them for cores |
+| devices: each once, and no channel to oneself. That each name comes once is a comparison of equal numbers in the loop | `I-S19`, `I-C1` | to do |
+| may this plan number be accepted now | `I-S4`, `I-S17` | contract, no code |
 | may this monitor run, and the new lowest number | `I-S15` | to do |
-| what happens to a brick: keep, end, start, stay down | `I-S9` | to do |
+| what happens to a brick: keep, end, start, stay down | `I-S9` | contract, no code |
 | what happens to a channel: keep, join, new, wipe | `I-C2`, `I-C4`, `I-C5`, `I-C6` | to do |
 | words of the IOMMU's entry and of the control registers | `I-D7`, `I-M6` | to do |
 | which trap is our own, and which ends the brick | `I-F1` | to do |
@@ -125,17 +125,19 @@ The contracts alone do not give the theorem. Between them comes a second proof, 
           (Anneal)                      (scenarios)                      (theorem)
 ```
 
-Each wiring assumption is a named hypothesis in Lean. Together they are the exact list of what the scenarios have to
-show, so nothing is assumed in silence:
+The bridge is in `verification/bridge/`, for bricks with memory and cores. Channels and devices come in slices 6 and 7.
+W1 to W8 are hypotheses there, and for W1 to W5 it also has a small machine that shows what goes wrong without them.
+W9 cannot be a hypothesis, because nothing in Lean knows the real machine. Together they are the list of what the
+scenarios have to show:
 
 | | Assumption about the code around the functions | Scenario that breaks when it is false |
 |---|---|---|
-| W1 | everything in a plan is compared with everything else in it, and with the monitor's own memory | "Regions that are not next to each other in the list are compared too" |
-| W2 | every word in a brick's tables came from `leaf` or `link`, for that brick and that level | "What an earlier brick left in the tables is gone" |
+| W1 | each brick of a plan is compared with every other one and with the monitor's own memory | "Regions that are not next to each other in the list are compared too" |
+| W2 | every word in a brick's tables is 0 or came from `leaf` or `link`, for that brick and that level. The tables lie in the monitor's memory, and nothing that the monitor writes there changes a word in the tables of a running brick | "What an earlier brick left in the tables is gone" |
 | W3 | the cores and the devices of a brick get that brick's table of level 4, and a device without a brick is cut off | "The tables of a brick lead to its own memory only" |
-| W4 | memory is wiped after its last user lost access and before the next one gets it | "Memory of a brick that ended is empty for the next one" |
+| W4 | a brick counts as ended only when no core uses its tables, is about to use them, or has anything of them cached. Its memory is wiped after that and before the next one gets it | "Memory of a brick that ended is empty for the next one" |
 | W5 | all the memory that a brick starts with holds what the plan names: the checked program, and nothing elsewhere | "Extra content next to a program is found" |
-| W6 | what `state` says about running bricks, channels and devices is true | "A channel survives the end of one brick" |
+| W6 | what `state` says about running bricks, channels and devices is true, and the monitor stops a brick only when that brick did something that ends it or the new plan does not keep it | "A brick that ends does not stop its neighbour" and "A channel survives the end of one brick" |
 | W7 | before the first start all memory is wiped or waits for that start, and every device is cut off | "What was in memory before the machine started is gone" |
 | W8 | nothing changes between the check and the start, and new bricks start as one group | "Two bricks that end at once are handled one after the other" |
 | W9 | the facts that `Board` gives are true | none on the test board. Only the real machine shows it |
@@ -153,8 +155,15 @@ And this is where each condition of the model comes from:
 | `WF.mapped`, `WF.dma` | words of the page tables, W2, W3 |
 | `WF.wiped` | W4, W7 |
 
-The hard part is `WF.mapped`: it needs a proof about a whole walk through the tables. We have one outside the repository
-that uses an axiom we do not allow (`Classical.choice`), so it has to be done again.
+The bridge also claims things that `WF` and `Admit` do not say. What a core can really reach, by any walk through the
+tables, is its own brick's memory and never a page table. A core runs the brick that the plan gave it to. A new brick finds
+what the plan names. A running brick keeps its cores and its memory until it does something that ends it or a new plan
+drops it. It leaves out that a brick finds all its memory at the right place (`I-M7`): a brick without
+that does not work, but harms nobody.
+
+**What `wall::check` must compare besides.** Two ranges of one brick may not meet, in the machine or at the addresses the
+brick sees (`I-M2`, `I-M7`). `tables::build` refuses the second kind now, but that is after step 5, where nothing may be
+refused any more.
 
 ### Scenarios: the wiring
 
@@ -193,7 +202,7 @@ two lists.
 | `I-S10`, `I-S12` | `engine`, used by the control brick | scenario |
 | `I-E1`, `I-M2`, `I-M3`, `I-E4`, `I-E5` | `region`, called by `wall::check` | Anneal, scenario |
 | `I-E2`, `I-E3` | `wall::check`, `wall::bricks` | Lean, scenario |
-| `I-K1`, `I-K3` | `wall::check` | Anneal, scenario |
+| `I-K1`, `I-K3` | `wall::check` | Lean, Anneal, scenario |
 | `I-K2` | `monitor` | real machine |
 | `I-M1`, `I-M4` | `tables` | Lean, Anneal, scenario |
 | `I-M5`, `I-M7` | `tables`, called by `wall::bricks` | scenario |
@@ -238,14 +247,14 @@ Each slice starts with the contracts it needs, for the owner to approve, and end
 | 8 | A new monitor takes over, or gives way | test, then real machine |
 | 9 | `engine` with its text configuration, and process mode | Linux |
 
-This puts the monitor before the engine. `docs/status.md` has them the other way round.
+The monitor comes before the engine (decision 54).
 
 ## 8. Open choices
 
+O1 and O2 are answered in decision 54.
+
 | | Choice | Pick | What speaks against it |
 |---|---|---|---|
-| O1 | Who writes the code for digests and signatures? Our rule says that the monitor uses no code of others | allow existing, widely used crates for these two and nothing else | many lines that we did not write, in the most trusted place. Their size has not been measured |
-| O2 | What counts for the size cap? Now only `crates/monitor` does, with 1,000 lines | everything of ours that runs in the monitor: `region`, `tables`, `plan`, `wall` and `monitor`, together at most 2,000 lines | a higher number than now, though it is the honest one. It is also the number at which decision 10 says to stop |
 | O3 | How does the monitor get started on a PC, and who puts the programs in place? | decide in slice 4, after trying it (`T5`) | slices 1 to 3 are done before we know |
 | O4 | How many bricks, ranges and devices can a plan have? The monitor has no allocation, so the numbers are fixed | 32 bricks, 256 ranges, 64 devices | a machine that needs more needs a new monitor |
 | O5 | What if the hardware fails after step 5? | a device that does not reset stays cut off, and the brick that needs it does not start. A core that does not come back (`T6`) restarts the machine | one broken card changes what runs, although the plan was accepted as a whole |

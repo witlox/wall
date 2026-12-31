@@ -41,8 +41,8 @@ adversary before a spec goes to the owner, and both before a change is called do
 
 ## Rules and their reasons
 
-- **The owner approves meaning.** `specs/theorem.md`, `Statement.lean` and every `Spec.lean` change only with the
-  owner's yes, recorded by the owner with `make approve`. Without that rule the easy way to a green proof is a
+- **The owner approves meaning.** `specs/theorem.md`, every `Statement.lean` and every `Spec.lean` change only with
+  the owner's yes, recorded by the owner with `make approve`. Without that rule the easy way to a green proof is a
   weaker claim. Say in the commit whether a change makes a claim stronger, weaker, or neither.
 - **Specified, modelled, proven and enforced are four different things.** `specs/invariants.md` defines them and
   the checks enforce them. Report a result with the word that fits.

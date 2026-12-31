@@ -29,5 +29,22 @@
     "Wall.device_check_is_needed",
     "Wall.running_brick_gets_no_channel",
     "Wall.place_is_kept"
+  ],
+  "contracts": ["region_kernel", "page_kernel", "table_kernel", "wall_kernel"],
+  "bridge": [
+    "Wall.Bridge.follows_the_model",
+    "Wall.Bridge.brick_is_isolated",
+    "Wall.Bridge.new_brick_is_as_planned",
+    "Wall.Bridge.reach_is_own",
+    "Wall.Bridge.tables_out_of_reach",
+    "Wall.Bridge.reach_is_usable",
+    "Wall.Bridge.cores_apart",
+    "Wall.Bridge.usable_is_mapped",
+    "Wall.Bridge.bridge_nonvacuous",
+    "Wall.Bridge.comparison_is_needed",
+    "Wall.Bridge.own_table_memory_is_needed",
+    "Wall.Bridge.own_root_is_needed",
+    "Wall.Bridge.halt_is_needed",
+    "Wall.Bridge.program_check_is_needed"
   ]
 }
