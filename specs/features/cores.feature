@@ -1,11 +1,26 @@
 Feature: Cores (clause K)
   A brick has its cores to itself.
 
-  @I-K1 @waits-code
-  Scenario: Two hyperthreads of one core do not go to two bricks
-    Given a machine on which threads 0 and 8 are the same core
-    When a plan gives thread 0 to "agent" and thread 8 to "firewall"
-    Then the plan is refused and names that core
+  @I-K1 @runs
+  Scenario: Two bricks do not share a core
+    Given a machine with 8 cores, and each number stands for a core with all its hyperthreads
+    And a plan that gives core 0 to "agent" and core 0 to "firewall"
+    When the machine starts with that plan
+    Then the plan is refused because "agent" and "firewall" share a core
+
+  @I-K1 @waits-hardware
+  Scenario: A core comes with all its hyperthreads
+    Given a real machine on which threads 0 and 8 are the same core
+    When a plan gives that core to "agent"
+    Then thread 0 and thread 8 both run "agent" or nothing
+
+  @I-K1 @runs
+  Scenario: Bricks that are not next to each other in the plan are compared too
+    Given a machine with 8 cores, and each number stands for a core with all its hyperthreads
+    And a plan that gives core 0 to "agent" and core 1 to "firewall"
+    And it also gives core 0 to "third"
+    When the machine starts with that plan
+    Then the plan is refused because "agent" and "third" share a core
 
   @I-S9 @I-F1 @waits-code
   Scenario: A brick that ends does not stop its neighbour
@@ -27,8 +42,10 @@ Feature: Cores (clause K)
       | a reset           |
       | a start-up signal |
 
-  @I-K3 @waits-code
-  Scenario: Cores are not promised twice
-    Given a machine with 8 cores
-    When a plan gives 6 cores to "agent" and 4 cores to "firewall"
-    Then the plan is refused because 10 cores do not fit in 8
+  @I-K3 @runs
+  Scenario: Cores that do not exist are not promised
+    Given a machine with 8 cores, and each number stands for a core with all its hyperthreads
+    And a plan that gives 4 cores to "agent" and the 2 after them to "firewall"
+    And it also gives the 4 after them to "third"
+    When the machine starts with that plan
+    Then the plan is refused because the cores of "third" do not exist

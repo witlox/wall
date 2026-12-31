@@ -12,6 +12,7 @@
     "ask": [
       "Edit(/specs/theorem.md)",
       "Edit(/verification/theorem/Statement.lean)",
+      "Edit(/verification/bridge/Statement.lean)",
       "Edit(/verification/*/Spec.lean)",
       "Edit(/verification/check.py)",
       "Edit(/verification/verify.py)",

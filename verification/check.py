@@ -185,8 +185,8 @@ def self_test():
         "differ": add("verification/ghost/request.json", "{}"),
         "names no rule": edit("specs/features/cores.feature", "@I-K1 ", ""),
         "which no table has": edit("specs/features/cores.feature", "@I-K1 ", "@I-K1 @I-K99 "),
-        "needs one of": edit("specs/features/cores.feature", "@I-K1 @waits-code", "@I-K1"),
-        "I-K1: no scenario": edit("specs/features/cores.feature", "@I-K1 ", "@I-K2 "),
+        "needs one of": edit("specs/features/cores.feature", "@I-K3 @runs", "@I-K3"),
+        "I-K3: no scenario": edit("specs/features/cores.feature", "@I-K3 ", "@I-K2 "),
     }
     missed = []
     for expected, apply in cases.items():

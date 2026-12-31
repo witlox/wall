@@ -1,7 +1,7 @@
 # Verification
 
-How a sentence about isolation becomes a proof about compiled code, and what checks it. If Lean is new to you, start with
-[docs/lean.md](../docs/lean.md).
+How a sentence about isolation becomes a proof about compiled code, and what checks it. If Lean is new to you, start
+with [docs/lean.md](../docs/lean.md).
 
 ## How the proof reaches the code
 
@@ -21,8 +21,9 @@ attack tests                the hardware does what the axioms say
 Two limits shape the code. First, Anneal reasons about functions over plain numbers, without pointers, and its authors
 call it alpha software. Every decision therefore goes into a small `kernel.rs`, and the code that writes registers and
 tables only carries decisions out. Second, no proof here covers that carrying out: assembly, the page-table writes and
-the hardware itself. `build` in `crates/tables`, which fills the page tables, is tested on examples. The rest does not
-exist yet, and attack tests and review are to cover it.
+the hardware itself. `build` in `crates/tables`, which fills the page tables, is tested on examples, and `boot` in
+`crates/wall` on a test board in ordinary memory. The rest does not exist yet, and attack tests and review are to cover
+it.
 
 How far each rule has got is a status in [specs/invariants.md](../specs/invariants.md), which also says what each status
 means. 
@@ -69,5 +70,5 @@ approved` fails after any change to them.
 
 ## CI
 
-[The workflow](../.github/workflows/ci.yml) runs `make check test` in one job and `make verify` in another, for each push
-to `main` and each pull request. It does not run `make approved` or the prototypes.
+[The workflow](../.github/workflows/ci.yml) runs `make check test` in one job and `make verify` in another, for each
+push to `main` and each pull request. It does not run `make approved` or the prototypes.

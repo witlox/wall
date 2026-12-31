@@ -2,8 +2,8 @@
 
 The only file that describes the current state. Rewrite it, do not append. History is in git.
 
-**Phase 2, the monitor on the test board**, slice 2 of [the architecture](../specs/architecture/architecture.md). The owner
-has approved the theorem, the bridge and all four contracts.
+**Phase 2, the monitor on the test board**, slice 2 of [the architecture](../specs/architecture/architecture.md). The
+owner has approved the theorem, the bridge and all four contracts.
 
 | Phase | Done when | State |
 |---|---|---|
@@ -14,28 +14,44 @@ has approved the theorem, the bridge and all four contracts.
 | 4. Engine, process mode | slice 9: `prototypes/unbox` rebuilt as `crates/engine`: signed plan, system call list, attack tests | open |
 | 5. Review | someone outside the project has reviewed the monitor | open |
 
-Nothing can be run yet: there is no monitor and no engine. There are two small libraries, `region` and `tables`, that
-only tests use. The decisions in them are proved: `region_fits` and `regions_disjoint`, `range_usable`, `leaf` and `link`.
-The loops around them, `admit` and `build`, are tested and not proved. `build` takes only memory that `admit` accepted.
+Nothing can be started on a machine yet: there is no program that boots, and no engine. What exists is the part that
+decides. Given a signed plan and a machine, `wall::boot` checks the signature and the whole plan, builds the page
+tables, writes the record, wipes memory and starts the bricks. The only machine it has met is a test board in ordinary
+memory, which stops the test at a wipe of memory in use, a start before the record, or tables outside the monitor's
+memory.
 
-The bridge in `verification/bridge/` proves that a monitor which uses the functions as described there takes only steps
-that the theorem allows, and that no core can reach memory of another brick or a page table. The contract `wall_kernel`
-has no function on this branch yet.
+The decisions in it are proved against contracts that the owner approved, eight functions in four units. The code around
+them is tested, not proved. The bridge in `verification/bridge/` proves that a monitor which uses the functions as
+described there takes only steps that the theorem allows, and that no core can reach memory of another brick or a page
+table.
 
-Next in slice 2: the crates for signatures and digests, which the owner chooses, and then a signed plan with one brick that
-boots on the test board. Decision 51 can wait until devices.
+Next is slice 3: bricks end, the control brick hands over a plan, and the power fails at any step. Decision 51 can wait
+until devices. Decisions 57 to 59 wait for the owner.
 
 Known weak spots:
-- Of the 85 scenarios in `specs/features/`, 14 run. 27 wait for code, 34 for the monitor and 10 for a real machine.
+- Of the 96 scenarios in `specs/features/`, 43 run. 14 wait for code, 29 for the monitor and 10 for a real machine.
   Many show only a part of their rule.
+- Nothing ends a brick yet. `wall` already has the lines for that, and for plans that arrive while bricks run, but at
+  boot nothing runs. Unit tests cover `changes`, and nothing covers those lines in `follow` and `build`. Of 62 planted
+  faults the tests catch 56, five of the others are in these lines and one changes nothing. A review found 14 faults
+  like these in tests that we had called good.
+- The monitor does not keep a copy of the control brick's program yet, so it could not start it again (`I-S6`, slice 3).
+- When bricks run, a program in memory that one of them can reach has to be refused. That check is not written (slice
+  3).
+- `boot` needs more than 96 KB of stack in a release build, and 128 KB were enough. The monitor has to reserve that,
+  with a page behind it that stops an overflow (slice 4).
+- The record holds the number, the digest and the key of a plan. The monitor it names and the lowest monitor number,
+  which `I-S5` asks for as well, are missing (slice 8).
+- The test board is ours, like the code. If we misread the manual, both can be wrong in the same way.
+- The libraries for signatures and digests are trusted. They call themselves pre-release (decision 56).
 - The proofs for `region_kernel` and `page_kernel` cover one region or two. The loops in `admit` that go through all of
   them are tested, not proved. `admit` relies on its caller to list all memory of the monitor and what is usable.
-- The bridge assumes that the code around the functions behaves as W1 to W8 in the architecture say. No code does yet.
+- The bridge assumes that the code around the functions behaves as W1 to W8 in the architecture say. Scenarios show a
+  part of that for the start of a machine, and nothing yet for the end of a brick.
 - The bridge has no channels and no devices. It does not say that a brick finds its memory where the plan puts it, nor
   which plan is accepted. The list is at the top of `bridge/Statement.lean`.
 - The bridge and the scenarios use models of the page tables that we wrote ourselves, the second from the manuals of
   2021 (CPU) and 2007 (IOMMU).
-- The scenarios that run call one library each. They show nothing yet about how the parts work together.
 - No CPU and no IOMMU has walked these tables yet.
 - `build` accepts a region at addresses that the IOMMU does not translate for a device, such as 0xFEE00000 (decision
   51).
@@ -43,11 +59,11 @@ Known weak spots:
 - `admit` accepts memory only inside what its caller calls usable. Nothing reads that from the firmware yet, and a brick
   cannot be given registers of a device yet (`I-E5`).
 - The proofs were checked with Anneal 0.2.0-alpha.17 on x86-64 Linux only.
-- The rules for signed plans are words only, except for the contracts of `I-S4`, `I-S9` and `I-S17`. Nothing models when
-  the monitor reads a plan, or that the plan that starts is the one that was accepted.
+- No model covers when the monitor reads a plan, or that the plan that starts is the one that was accepted. Scenarios
+  show it for the start of the machine.
 - Of clause (K), only that no core goes to two bricks and that the monitor does not stop a brick without a reason is
   proved, in the bridge. Interrupts between bricks and clause (F) are not in any model.
-- The model compares a program with the plan in one step. The monitor will compare digests, after the old brick and its
-  devices have lost access (`I-R3`, G4). No code does that yet.
+- The model compares a program with the plan in one step. The monitor has to compare digests after the old brick and its
+  devices have lost access (`I-R3`, G4). `boot` compares them, but no brick has ended before that yet.
 - That the monitor can end a brick that does not cooperate is assumed and not tested (`T6`).
 - Time is not promised: a neighbour can slow a brick down and learn from timing (decision 22).

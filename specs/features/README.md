@@ -5,7 +5,7 @@ One file per clause of the [theorem](../theorem.md). Each scenario names the rul
 
 | Tag | Means |
 |---|---|
-| `@runs` | a test, run by `make test` through `crates/acceptance` |
+| `@runs` | a test, run by `make test` through `crates/acceptance`, on a test board in ordinary memory. No real TPM, CPU or IOMMU takes part |
 | `@waits-code` | needs code that is not written, and then runs on any Linux machine |
 | `@waits-monitor` | needs the monitor. An emulator with an emulated TPM is enough to show it |
 | `@waits-hardware` | needs a real AMD machine, because an emulator would prove nothing |

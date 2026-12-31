@@ -7,26 +7,26 @@ Feature: Envelope (clause E)
     And a plan with these regions
       | owner | base       | length    |
       | agent | 0x3F000000 | 0x1001000 |
-    When the memory of the plan is checked
-    Then the plan is refused because "agent" does not fit
+    When the machine starts with that plan
+    Then the plan is refused because memory of "agent" is not usable memory
 
   @I-E1 @runs
   Scenario: A length that makes the end address wrap around is refused
     Given a machine with memory up to 0x40000000
     And a plan with these regions
-      | owner | base   | length             |
-      | agent | 0x1000 | 0xFFFFFFFFFFFFF000 |
-    When the memory of the plan is checked
-    Then the plan is refused because "agent" does not fit
+      | owner | base      | length             |
+      | agent | 0x1000000 | 0xFFFFFFFFFFFFF000 |
+    When the machine starts with that plan
+    Then the plan is refused because memory of "agent" is not usable memory
 
   @I-E1 @runs
   Scenario: An empty region is refused
     Given a machine with memory up to 0x40000000
     And a plan with these regions
-      | owner | base   | length |
-      | agent | 0x1000 | 0x0    |
-    When the memory of the plan is checked
-    Then the plan is refused because "agent" does not fit
+      | owner | base      | length |
+      | agent | 0x1000000 | 0x0    |
+    When the machine starts with that plan
+    Then the plan is refused because memory of "agent" is not usable memory
 
   @I-E2 @waits-monitor
   Scenario: A running brick does not get more memory
@@ -41,24 +41,26 @@ Feature: Envelope (clause E)
     Then the plan is refused because "agent" holds that memory
     And "agent" still runs
 
-  @I-E4 @waits-code
+  @I-E4 @runs
   Scenario Outline: Only regions made of whole pages are accepted
     Given a machine with memory up to 0x40000000
     And a plan that gives "agent" a region of <length> at <base>
-    When the memory of the plan is checked
+    When the machine starts with that plan
     Then the plan is <answer>
 
     Examples:
-      | base   | length | answer                                            |
-      | 0x1000 | 0x1000 | accepted                                          |
-      | 0x1800 | 0x1000 | refused because "agent" is not made of whole pages |
-      | 0x1000 | 0x1800 | refused because "agent" is not made of whole pages |
+      | base      | length | answer                                                       |
+      | 0x1001000 | 0x1000 | accepted                                                     |
+      | 0x1001800 | 0x1000 | refused because memory of "agent" is not made of whole pages |
+      | 0x1001000 | 0x1800 | refused because memory of "agent" is not made of whole pages |
 
-  @I-E5 @waits-code
-  Scenario Outline: A region over registers of the machine is refused
-    Given a machine with <registers> at <base>
-    When a plan gives a region at <base> to brick "agent"
-    Then the plan is refused and names the <registers>
+  @I-E5 @runs
+  Scenario Outline: A region outside usable memory is refused, for example where registers are
+    Given a machine whose firmware calls 0x0 to 0x80000000 usable memory
+    And its firmware also calls 0x100000000 to 0x200000000 usable memory
+    And a plan that gives "agent" a region of 0x1000 at <base>, where the <registers> is
+    When the machine starts with that plan
+    Then the plan is refused because memory of "agent" is not usable memory
 
     Examples:
       | registers                | base         |
@@ -67,8 +69,9 @@ Feature: Envelope (clause E)
       | PCI configuration space  | 0xE0000000   |
       | interrupt message range  | 0xFDF8000000 |
 
-  @I-E5 @waits-code
+  @I-E5 @runs
   Scenario: A region over memory that the firmware calls usable is accepted
     Given a machine whose firmware calls 0x100000000 to 0x200000000 usable memory
-    When a plan gives a region at 0x100000000 to brick "agent"
+    And a plan that gives "agent" a region of 0x1000 at 0x100000000
+    When the machine starts with that plan
     Then the plan is accepted

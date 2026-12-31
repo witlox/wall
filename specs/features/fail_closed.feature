@@ -16,9 +16,22 @@ Feature: Fail closed (clause F)
     Then no packet from "agent" reaches the network
     And packets do reach it when the mistake is corrected
 
-  @I-F3 @waits-monitor
+  @I-F3 @runs
   Scenario Outline: Without a boundary nothing starts
-    Given a machine on which <boundary> is switched off
+    Given a signed plan that would be accepted
+    And a machine on which <boundary> is switched off
+    When the machine starts with that plan
+    Then no brick runs because <boundary> is missing or off
+
+    Examples:
+      | boundary             |
+      | nested paging        |
+      | the IOMMU            |
+      | interrupt remapping  |
+
+  @I-F3 @waits-monitor
+  Scenario Outline: The monitor sees by itself that a boundary is off
+    Given a machine on which <boundary> is switched off in the firmware
     When the monitor starts
     Then no brick runs and the reason is logged
 

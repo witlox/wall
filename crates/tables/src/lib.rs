@@ -187,7 +187,11 @@ mod tests {
             base: 0,
             len: 1 << 52,
         };
-        let accepted = admit(regions, &[all], &[]).expect("good regions");
+        let own = Stretch {
+            base: 1 << 51,
+            len: 4096,
+        };
+        let accepted = admit(regions, &[all], own).expect("good regions");
         build(accepted, 0, &mut levels)
     }
 
@@ -281,5 +285,12 @@ mod tests {
         assert_eq!(kernel::leaf(1, 0x1000, 0x2000, 0x1000, 0x5000), 0);
         assert_eq!(kernel::leaf(2, 0, 0x20_0000, 0x20_0000, 0x40_0000), 0);
         assert_eq!(kernel::link(2, 0xF000, 0x10000, 0x1000), 0);
+    }
+
+    #[test]
+    fn a_page_or_table_past_the_end_maps_nothing() {
+        assert_eq!(kernel::leaf(1, 0x2000, 0, 0x2800, 0x5000), 0);
+        assert_ne!(kernel::leaf(1, 0x1000, 0, 0x2800, 0x5000), 0);
+        assert_eq!(kernel::link(2, 0x11000, 0x10000, 0x1000), 0);
     }
 }

@@ -15,8 +15,9 @@ emulated Arm machine. The last row (`unbox`) ran directly on x86-64 Linux, witho
 | Stock nftables filters a channel between two bricks | yes. A broken rules file keeps the channel closed (`I-F2`) | [linux-firewall-unit](../prototypes/linux-firewall-unit/README.md) |
 | Images from Docker Hub run as confined native processes | 3 of 3 tried, with 50 to 64 system calls | [unbox](../prototypes/unbox/README.md) |
 
-**Not tested**: AMD, the IOMMU, a real network card or GPU, several cores in one brick, start and stop at run
-time, signatures, wiping, measured boot, or any monitor on a real machine.
+**Not tested**: AMD, the IOMMU, a real network card or GPU, several cores in one brick, start and stop at run time,
+measured boot, or any monitor on a real machine. Signatures and wiping are tested only by `make test`, on a test board
+in ordinary memory that imitates a machine.
 
 ## Repeating it
 

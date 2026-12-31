@@ -30,16 +30,16 @@ pub struct Region {
 /// Why a plan is refused. The numbers are positions in the lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
-    /// This stretch of the monitor's own memory makes no sense, so nothing can
-    /// be compared with it.
-    BadOwn(usize),
+    /// The monitor's own memory makes no sense, so nothing can be compared with
+    /// it.
+    BadOwn,
     /// The region is not made of whole pages, in the machine or for the brick.
     NotWhole(usize),
     /// The region is empty, not inside one stretch of usable memory, or at an
     /// address that page tables cannot hold.
     NotUsable(usize),
-    /// The region covers this stretch of the monitor's own memory.
-    CoversOwn(usize, usize),
+    /// The region covers memory of the monitor.
+    CoversOwn(usize),
     /// The two regions share memory.
     Overlap(usize, usize),
     /// One brick would see the two regions at the same address.
@@ -71,12 +71,10 @@ const REACH: u64 = 1 << 52;
 pub fn admit<'a>(
     regions: &'a [Region],
     usable: &[Stretch],
-    own: &[Stretch],
+    own: Stretch,
 ) -> Result<Accepted<'a>, Refusal> {
-    for (i, a) in own.iter().enumerate() {
-        if !kernel::region_fits(a.base, a.len, REACH) {
-            return Err(Refusal::BadOwn(i));
-        }
+    if !kernel::region_fits(own.base, own.len, REACH) {
+        return Err(Refusal::BadOwn);
     }
     for (i, a) in regions.iter().enumerate() {
         let fits = |m: &Stretch| {
@@ -92,10 +90,8 @@ pub fn admit<'a>(
                 Refusal::NotWhole(i)
             });
         }
-        for (j, b) in own.iter().enumerate() {
-            if !kernel::regions_disjoint(a.base, a.len, b.base, b.len) {
-                return Err(Refusal::CoversOwn(i, j));
-            }
+        if !kernel::regions_disjoint(a.base, a.len, own.base, own.len) {
+            return Err(Refusal::CoversOwn(i));
         }
         for (j, b) in regions[..i].iter().enumerate() {
             if !kernel::regions_disjoint(b.base, b.len, a.base, a.len) {
@@ -117,6 +113,9 @@ mod tests {
     /// Pages 0 to 63 are usable, and pages 100 to 109.
     const USABLE: [Stretch; 2] = [m(0, 64), m(100, 10)];
 
+    /// The monitor, next to the usable memory.
+    const OWN: Stretch = m(64, 1);
+
     /// `len` pages from page `base` on.
     const fn m(base: u64, len: u64) -> Stretch {
         Stretch {
@@ -135,14 +134,14 @@ mod tests {
         }
     }
 
-    fn refusal(regions: &[Region], own: &[Stretch]) -> Option<Refusal> {
+    fn refusal(regions: &[Region], own: Stretch) -> Option<Refusal> {
         admit(regions, &USABLE, own).err()
     }
 
     #[test]
     fn neighbours_are_accepted() {
         let plan = [r(0, 1, 15), r(1, 16, 16), r(2, 32, 32), r(3, 100, 10)];
-        assert_eq!(refusal(&plan, &[m(0, 1), m(64, 1)]), None);
+        assert_eq!(refusal(&plan, m(0, 1)), None);
     }
 
     #[test]
@@ -152,30 +151,41 @@ mod tests {
             [r(0, 16, 16), r(1, 0, 17)],
             [r(0, 0, 64), r(1, 16, 1)],
         ] {
-            assert_eq!(refusal(&plan, &[]), Some(Refusal::Overlap(0, 1)));
+            assert_eq!(refusal(&plan, OWN), Some(Refusal::Overlap(0, 1)));
         }
     }
 
     #[test]
     fn every_region_is_compared_with_every_other() {
         let plan = [r(0, 0, 16), r(1, 32, 16), r(2, 8, 16)];
-        assert_eq!(refusal(&plan, &[]), Some(Refusal::Overlap(0, 2)));
+        assert_eq!(refusal(&plan, OWN), Some(Refusal::Overlap(0, 2)));
         let plan = [r(0, 0, 16), r(1, 16, 16), r(2, 24, 16)];
-        assert_eq!(refusal(&plan, &[]), Some(Refusal::Overlap(1, 2)));
+        assert_eq!(refusal(&plan, OWN), Some(Refusal::Overlap(1, 2)));
     }
 
     #[test]
-    fn every_region_is_compared_with_all_memory_of_the_monitor() {
+    fn every_region_is_compared_with_the_memory_of_the_monitor() {
         let plan = [r(0, 0, 16), r(1, 16, 16)];
-        let own = [m(63, 1), m(31, 1)];
-        assert_eq!(refusal(&plan, &own), Some(Refusal::CoversOwn(1, 1)));
+        for (own, over) in [(m(31, 1), 1), (m(0, 1), 0), (m(15, 9), 0)] {
+            assert_eq!(refusal(&plan, own), Some(Refusal::CoversOwn(over)));
+        }
     }
 
     #[test]
     fn memory_of_the_monitor_that_makes_no_sense_is_refused() {
         for bad in [m(1, 0), m(1 << 40, 1)] {
-            assert_eq!(refusal(&[], &[m(0, 1), bad]), Some(Refusal::BadOwn(1)));
+            assert_eq!(refusal(&[], bad), Some(Refusal::BadOwn));
         }
+    }
+
+    #[test]
+    fn one_brick_does_not_get_the_same_memory_twice() {
+        let twice = Region {
+            start: 0x10_0000,
+            ..r(0, 1, 1)
+        };
+        let answer = refusal(&[r(0, 1, 1), twice], OWN);
+        assert_eq!(answer, Some(Refusal::Overlap(0, 1)));
     }
 
     #[test]
@@ -195,23 +205,23 @@ mod tests {
                 ..good
             },
         ] {
-            assert_eq!(refusal(&[good, bad], &[]), Some(Refusal::NotWhole(1)));
+            assert_eq!(refusal(&[good, bad], OWN), Some(Refusal::NotWhole(1)));
         }
         let empty = Region { len: 0, ..good };
-        assert_eq!(refusal(&[good, empty], &[]), Some(Refusal::NotUsable(1)));
+        assert_eq!(refusal(&[good, empty], OWN), Some(Refusal::NotUsable(1)));
     }
 
     #[test]
     fn a_region_lies_inside_one_usable_stretch() {
         for bad in [r(0, 60, 5), r(0, 64, 1), r(0, 99, 2), r(0, 60, 45)] {
-            assert_eq!(refusal(&[bad], &[]), Some(Refusal::NotUsable(0)));
+            assert_eq!(refusal(&[bad], OWN), Some(Refusal::NotUsable(0)));
         }
         let wraps = Stretch {
             base: PAGE,
             len: u64::MAX,
         };
         let plan = [r(0, 1, 1)];
-        let answer = admit(&plan, &[wraps], &[]);
+        let answer = admit(&plan, &[wraps], OWN);
         assert_eq!(answer, Err(Refusal::NotUsable(0)));
     }
 
@@ -221,12 +231,12 @@ mod tests {
             start: (1 << 48) - PAGE,
             ..r(0, 1, 1)
         };
-        assert_eq!(refusal(&[last], &[]), None);
+        assert_eq!(refusal(&[last], OWN), None);
         let bad = Region {
             len: 2 * PAGE,
             ..last
         };
-        assert_eq!(refusal(&[bad], &[]), Some(Refusal::NotUsable(0)));
+        assert_eq!(refusal(&[bad], OWN), Some(Refusal::NotUsable(0)));
     }
 
     #[test]
@@ -237,9 +247,9 @@ mod tests {
             start: PAGE,
             ..r(0, 20, 2)
         };
-        assert_eq!(refusal(&[one, other], &[]), None);
+        assert_eq!(refusal(&[one, other], OWN), None);
         assert_eq!(
-            refusal(&[one, other, again], &[]),
+            refusal(&[one, other, again], OWN),
             Some(Refusal::Meet(0, 2))
         );
     }
@@ -250,7 +260,7 @@ mod tests {
             start: region.base,
             ..region
         });
-        let accepted = admit(&plan, &USABLE, &[]).expect("a good plan");
+        let accepted = admit(&plan, &USABLE, OWN).expect("a good plan");
         assert!(accepted.of(0).eq([(0, &plan[0]), (2, &plan[2])]));
         assert!(accepted.of(2).next().is_none());
     }

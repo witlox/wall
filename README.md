@@ -20,12 +20,12 @@ so ours is called `bricks`.
 | [All documentation](docs/README.md) | the rest: hardware, status, decisions, open questions |
 | [Contributing](CONTRIBUTING.md) | setting up a machine to change it |
 
-State on 2026-12-31: the memory, device and channel parts of the theorem are proved over an abstract machine. That bricks
-share no core is proved too, for a monitor that is only described. Interrupts, fail closed and signatures are only
-stated. The compiled forms of two Rust kernels are proved against their specs. There are
-four prototypes. Three are small monitors that ran only in an emulator (QEMU, Arm). The fourth, `unbox`, has no
-monitor and ran directly on x86-64 Linux. There is no engine yet, and no monitor for AMD. Do not use it to protect
-anything.
+State on 2026-12-31: the memory, device and channel parts of the theorem are proved over an abstract machine. That
+bricks share no core is proved too, for a monitor that is only described. Interrupts and fail closed are only stated.
+The compiled forms of eight small Rust functions are proved against their specs. Signatures, wiping and refusing a
+wrong plan are tested on a test board in ordinary memory, and on no machine. There are four prototypes. Three are small
+monitors that ran only in an emulator (QEMU, Arm). The fourth, `unbox`, has no monitor and ran directly on x86-64
+Linux. There is no engine yet, and no monitor for AMD. Do not use it to protect anything.
 
 Questions and problems go to the [issues](https://github.com/witlox/wall/issues). Licensed under
 [Apache-2.0](LICENSE).

@@ -44,13 +44,13 @@ that it no longer names, or names differently, is ended, and what is named and n
 checks the whole plan before it ends anything, so a plan that is refused changes nothing (`I-S7`, `I-S9`).
 
 The orchestrator is an ordinary brick. The monitor knows only that this one, the control brick, may leave a plan. It
-leaves a signed plan and the programs that the plan starts in a fixed place and ends, and the plan starts it again.
-The monitor takes that memory over, checks all of it against the plan and gives it to the new bricks without a copy
-(`I-R3`, `I-R4`). The control brick is away for a few seconds and has to keep its state outside itself. That it ends
-is the only moment after boot at which the monitor looks for a plan. The monitor checks the signature and that the
-plan is the newest, and records it in the TPM (`I-S3` to `I-S5`). The code that reads and checks a plan is the attack
-surface this adds. Only a new monitor needs a reboot, and that stops every brick. Linux in a brick may use kexec
-itself, since that replaces only its own kernel.
+leaves a signed plan and the programs that the plan starts in a fixed place and ends, and the plan starts it again. The
+monitor takes that memory over, checks the programs in it against the plan, wipes the rest and gives it to the new
+bricks without a copy (`I-R3`, `I-R4`, and decision 58, which waits for the owner). The control brick is away for a few
+seconds and has to keep its state outside itself. That it ends is the only moment after boot at which the monitor looks
+for a plan. The monitor checks the signature and that the plan is the newest, and records it in the TPM (`I-S3` to
+`I-S5`). The code that reads and checks a plan is the attack surface this adds. Only a new monitor needs a reboot, and
+that stops every brick. Linux in a brick may use kexec itself, since that replaces only its own kernel.
 
 **At boot.** The boot loader reads the same file from a fixed place on disk and the monitor checks it in the same way.
 Only then, and when the control brick has to come back, the last accepted plan is allowed again (`I-S4`). There are

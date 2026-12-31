@@ -12,11 +12,12 @@ What wall is meant to promise, and how far each promise has got. The exact words
 | A channel has two named ends, and nobody else can join it | proved in a model |
 | Another brick cannot run on your cores, and the monitor does not stop you for what another brick does | proved in a model, without channels and devices |
 | Another brick cannot interrupt your cores | written down |
-| What cannot be checked does not start | written down |
-| Only what the signed configuration names runs | written down |
+| What cannot be checked does not start | tested in part, on a test board |
+| Only what the signed configuration names runs | tested in part, on a test board |
 
 *Proved in a model* means that the rules are enough on paper. It does not mean that a program applies them: there is no
-monitor for real hardware yet. What has been tried is in [evidence.md](evidence.md).
+monitor for real hardware yet. *On a test board* means in a program that imitates a machine. What has been tried is in
+[evidence.md](evidence.md).
 
 ## Not promised
 

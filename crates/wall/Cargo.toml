@@ -6,6 +6,13 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+# Outside code for digests and signatures, and for nothing else (decisions 54 and 56).
+[dependencies]
+libcrux-ed25519 = { version = "=0.0.12", default-features = false }
+libcrux-sha2 = { version = "=0.0.11", default-features = false }
+plan = { path = "../plan" }
+region = { path = "../region" }
+tables = { path = "../tables" }
 
 [lints]
 workspace = true

@@ -8,8 +8,12 @@ publish = false
 
 # For tests only. No crate that ships may depend on this one.
 [dependencies]
+libcrux-ed25519 = { version = "=0.0.12", default-features = false }
+libcrux-sha2 = { version = "=0.0.11", default-features = false }
+plan = { path = "../plan" }
 region = { path = "../region" }
 tables = { path = "../tables" }
+wall = { path = "../wall" }
 
 [dev-dependencies]
 cucumber = "0.23"
