@@ -80,6 +80,8 @@ structure Admit (m : Machine) (r : Request) : Prop where
   onlyNew : ∀ f u, r.grant f = .brick u → r.isNew u = true
   /-- I-C5: one end of a new channel may be missing. Its place is kept for that name. -/
   oneEndNew : ∀ f a b, r.grant f = .chan a b → r.isNew a = true ∨ r.isNew b = true
+  /-- I-C5: and it is really missing. A running brick gets no new channel. -/
+  othersAbsent : ∀ f u, (r.grant f).holds u = true → r.isNew u = true ∨ ∀ g, m.maps u g = false
   /-- I-E3: what is handed out goes to a brick, not to the monitor or back to nobody. -/
   toBrick : ∀ f, r.grant f ≠ .free → ∃ u, (r.grant f).holds u = true
   /-- I-C1: the two ends of a channel are two bricks. -/
@@ -215,8 +217,8 @@ def RulesKept : Prop :=
 
 /-- **(R) No residue.** A new brick starts with its program and nothing else: all it
     memory it can reach holds what its plan names, except a channel it joins, whose
-    other end `v` is running. What is in that channel can come from `v` and from the
-    brick that had this name before. -/
+    other end `v` is running. What is in that channel can come from every brick that
+    had one of its two names since it was last wiped. -/
 def NoResidue : Prop :=
   ∀ (m : Machine) (r : Request) (u : BrickId) (f : Frame), WF m → Admit m r →
     r.isNew u = true → (start m r).maps u f = true →

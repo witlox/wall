@@ -482,6 +482,12 @@ theorem comes_back (m : Machine) (u : BrickId) (left : Frame → Bool)
     · simp only [again, ho, ite_false] at hw; exact Owner.noConfusion hw
   oneEndNew f a b hc := by
     by_cases ho : m.owner f = .brick u <;> simp [again, ho] at hc
+  othersAbsent f w hw := by
+    by_cases ho : m.owner f = .brick u
+    · simp only [again, ho, ite_true] at hw ⊢
+      have e : u = w := of_decide_eq_true hw
+      exact Or.inl (decide_eq_true e.symm)
+    · simp only [again, ho, ite_false] at hw; exact Bool.noConfusion hw
   toBrick f hf := by
     by_cases ho : m.owner f = .brick u
     · exact ⟨u, by simp [again, ho, Owner.holds]⟩
@@ -683,6 +689,10 @@ theorem replacement_joins :
     · simp [nextOne, h5] at hu
   · intro f a b hc
     by_cases h5 : f = 5 <;> simp [nextOne, h5] at hc
+  · intro f u hu
+    by_cases h5 : f = 5
+    · subst h5; have : 1 = u := of_decide_eq_true hu; subst this; exact Or.inl rfl
+    · simp [nextOne, h5, Owner.holds] at hu
   · intro f hf
     by_cases h5 : f = 5
     · subst h5; exact ⟨1, by decide⟩
@@ -765,6 +775,10 @@ theorem program_arrives :
     | inr e => subst e; have : 7 = u := Owner.brick.inj hu; subst this; rfl
   · intro f a b hc
     by_cases h9 : f = 9 <;> by_cases h5 : f = 5 <;> simp [planFor, h9, h5] at hc
+  · intro f u hu
+    cases only f (holds_ne_free hu) with
+    | inl e => subst e; have : 7 = u := of_decide_eq_true hu; subst this; exact Or.inl rfl
+    | inr e => subst e; have : 7 = u := of_decide_eq_true hu; subst this; exact Or.inl rfl
   · intro f hf
     cases only f hf with
     | inl e => subst e; exact ⟨7, by decide⟩
@@ -802,8 +816,21 @@ def takesPlace : Request where
   joins f := decide (f = 5)
   devs _ := none
 
-/-- I-C5. A place is kept for a name that comes later. Until then nobody else reaches the
-    channel, and after that the two are connected. Brick 7 is not touched. -/
+/-- A new brick 7 asks for a channel to brick 9, which runs and did not ask for it. -/
+def forcesChannel : Request where
+  isNew u := decide (u = 7)
+  grant f := if f = 5 then .chan 7 9 else .free
+  image _ := 0
+  joins _ := false
+  devs _ := none
+
+/-- I-C5 refuses it. -/
+theorem running_brick_gets_no_channel : ¬ Admit small forcesChannel := fun a =>
+  (a.othersAbsent 5 9 (by decide)).elim (fun h => absurd h (by decide))
+    (fun h => absurd (h 9) (by decide))
+
+/-- I-C5. A place is kept for a name that comes later. Until then the two are not
+    connected, and after that they are. -/
 theorem place_is_kept :
     Admit small keepsPlace ∧ ¬ Connected (start small keepsPlace) 7 8 ∧
       Admit (start small keepsPlace) takesPlace ∧
@@ -834,6 +861,17 @@ theorem place_is_kept :
       · simp only [keepsPlace, h5, ite_true] at hc
         exact Or.inl (decide_eq_true (Owner.chan.inj hc).1.symm)
       · simp [keepsPlace, h5] at hc
+    · intro f u hu
+      by_cases h5 : f = 5
+      · simp only [keepsPlace, h5, ite_true, Owner.holds, Bool.or_eq_true, decide_eq_true_eq] at hu
+        cases hu with
+        | inl e => subst e; exact Or.inl rfl
+        | inr e =>
+          subst e; refine Or.inr (fun g => ?_)
+          simp only [small]
+          repeat' split
+          all_goals simp_all [Owner.holds]
+      · simp [keepsPlace, h5, Owner.holds] at hu
     · intro f hf; have := only f hf; subst this; exact ⟨7, by decide⟩
     · intro f a b hc
       by_cases h5 : f = 5
@@ -865,6 +903,7 @@ theorem place_is_kept :
     · intro f hf _; exact absurd rfl hf
     · intro f u hu; exact Owner.noConfusion hu
     · intro f a b hc; exact Owner.noConfusion hc
+    · intro f u hu; exact Bool.noConfusion hu
     · intro f hf; exact absurd rfl hf
     · intro f a b hc; exact Owner.noConfusion hc
     · intro f hf

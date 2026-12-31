@@ -47,8 +47,9 @@ itself, since that replaces only its own kernel.
 **At boot.** The boot loader reads the same file from a fixed place on disk and the monitor checks it in the same way.
 Only then, and when the control brick has to come back, the last accepted plan is allowed again (`I-S4`). There are
 two places: a new plan is stored next to the one in force before the control brick ends, so a power cut leaves at
-least one that works (`I-S3`, `I-S10`). A control brick that turns out not to work is replaced at the machine, by
-storing a newer plan there. What keeps the monitor on that disk genuine is in [One chain](#one-chain).
+least one that works (`I-S3`, `I-S10`). The new place holds everything the plan needs, its monitor and programs too. A
+control brick that turns out not to work is replaced at the machine, by storing a newer plan there. What keeps the
+monitor on that disk genuine is in [One chain](#one-chain).
 
 **When there is no valid plan.** The monitor starts the control brick again, alone, from the last accepted plan
 (`I-S6`). For that it keeps the control brick's program in its own memory. The control brick gets back its memory, its
@@ -103,6 +104,10 @@ channels = ["firewall"]
 
 Take `brick.agent` out, raise the version, sign, and the agent ends while the firewall keeps running.
 
+Both bricks name the channel. A plan in which only one of them does, while both appear, is refused (`I-C6`). To cut
+the agent off and keep it running without restarting the firewall, give the agent a new name and no channel: the
+firewall keeps an empty place for the old name.
+
 ## One chain
 
 Everything from power-on to a brick is one chain:
@@ -117,22 +122,30 @@ digest names, it checks that it is not older than the last one, and it records i
 | Part | Its job |
 |---|---|
 | Secure Boot, with the owner's key | the firmware starts no monitor that the owner did not sign |
-| The plan | names everything on the machine by digest, **the monitor included**. One version number covers both |
+| The plan | names everything on the machine by digest, **the monitor included** |
 | TPM | remembers the last plan across a reboot, and holds a record of what was started |
 | Attestation | shows that record to somebody else, who can compare one plan with what runs |
 | Sealed secrets | open only when the record matches, so a machine that started something else gets no keys |
 
 **Monitor and plan stay together.** They are stored as a pair, in two places as described above. A monitor refuses a
-plan that names another monitor. So an old signed monitor with a known hole cannot run under the current plan, and the
-plan it belongs to is refused for its number. This holds as long as the hole is not in that check itself. For such a
-hole the owner has to withdraw the old monitor in the firmware.
+plan that does not name exactly this monitor (`I-S13`). So an old signed monitor cannot run under the current plan,
+and the plan it belongs to is refused for its number. If the hole is in that check itself, the owner has to block the
+old monitor in the firmware.
 
-**A new monitor is a change like any other.** The plan names the new monitor. The running monitor checks the
-signature, ends all bricks and restarts the machine, which comes up with the new pair or falls back to the old one
-(`I-S13`).
+**Changing the monitor.** The plan names the new monitor. The running monitor checks everything it can, notes the plan
+in the TPM, ends all bricks and restarts the machine, and the new monitor decides whether it accepts the plan. It gets
+one try. If it refuses or hangs, the machine comes back with the old pair, and another try needs a newer plan
+(`I-S13`, `I-S16`). The firmware can probably do most of this: UEFI has a boot entry that is used once. That and the
+watchdog for a monitor that hangs are not tried yet (`T8`).
 
-**Two keys.** The key for the firmware signs monitors, is used rarely and can stay offline. The monitor contains the key
-for plans, which is used for each change. Whoever steals the second one can change what runs, but not the wall itself.
+**Two keys.** The key for the firmware signs monitors, is used rarely and can stay offline. The monitor contains the
+key for plans, which is used for each change. Whoever steals the second one can change what runs, and can pick any
+monitor that the owner signed and still allows.
+
+**Old monitors.** That is why each monitor has a number of its own, and carries the lowest number that may still run.
+Both are signed with the offline key. The TPM keeps the lowest number, and it only goes up (`I-S15`). So after a hole
+is found, the next monitor shuts out the old ones for good, and there is no way back to them. A stolen plan key is
+replaced in the same way, by a new monitor that contains the new key (`I-S17`).
 
 ## Two modes
 
@@ -157,8 +170,8 @@ In both modes something applies the plan. What differs is how far down the chain
 | Below it | that Linux. Its boot is not our business | the firmware |
 | Secure Boot, TPM, attestation | optional, and they say something about that Linux, not about the wall | part of the chain |
 
-The plan says which mode it needs. The engine refuses a plan that asks for the monitor, so nothing runs with a weaker
-wall than its owner signed for (`I-F6`).
+The plan says which mode it needs. The engine starts no brick itself from a plan that asks for the monitor, and the
+monitor refuses a plan that does not, so nothing runs with a weaker wall than its owner signed for (`I-F6`, `I-S13`).
 
 ## Prior art
 

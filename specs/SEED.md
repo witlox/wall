@@ -5,7 +5,7 @@ time. Say what you infer and let the owner correct it. Write each answer into `d
 
 ## Ask first: these change the theorem
 
-All were answered on 2026-12-31: decisions 21, 22, 24, 25, 29, 30 and 34 to 38.
+All were answered on 2026-12-31: decisions 21, 22, 24, 25, 29, 30 and 34 to 42.
 
 ## Ask next: these change the scope
 
@@ -41,3 +41,4 @@ Say *isolated*, not *jailed*.
 | T5 | A boot loader can start the monitor first with measured boot | prototype with the TPM of the target machine |
 | T6 | The monitor can take a core back from a brick that switched its interrupts off | send that core an NMI on the Zen 4 machine and see that the brick ends |
 | T7 | A brick can ask the TPM for a signed report while only the monitor can change what it reports | read how the target machine's TPM separates its users, then try it there |
+| T8 | The firmware can start a new monitor once and go back to the old one by itself, also when the new one hangs | on the target machine: a one-time boot entry (UEFI `BootNext`), and the hardware watchdog |

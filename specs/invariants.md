@@ -36,7 +36,8 @@ the rule is right. Raise a status only when the evidence for it exists.
 | I-C2 | When one end stops, the channel stays for the end that runs, with its content | C | MODELLED | lean:channel_survives |
 | I-C3 | Each end treats what is in the channel as hostile input, also what an earlier brick left there | C | SPECIFIED | |
 | I-C4 | A channel is joined only by a brick with the name of its missing end, while the other end runs | C | MODELLED | lean:Admit.joinsOwn lean:only_missing_end_joins |
-| I-C5 | A channel may start with one end missing. Its place is kept for that name | C | MODELLED | lean:Admit.oneEndNew lean:place_is_kept |
+| I-C5 | A channel may start with one end missing, if no brick with that name runs. Its place is kept for that name, and a running brick gets no new channel | C | MODELLED | lean:Admit.oneEndNew lean:Admit.othersAbsent lean:place_is_kept lean:running_brick_gets_no_channel |
+| I-C6 | A plan in which two bricks appear and only one of them names a channel to the other is refused | C | SPECIFIED | |
 | I-K1 | Two bricks never share a physical core, nor its hyperthreads | K | SPECIFIED | |
 | I-K2 | A brick cannot interrupt, stop or reset a core it does not hold | K | SPECIFIED | |
 | I-K3 | Cores and memory are never promised twice | K | SPECIFIED | |
@@ -44,20 +45,23 @@ the rule is right. Raise a status only when the evidence for it exists.
 | I-F2 | A channel behind a filter opens only after the filter's rules are loaded | F | SPECIFIED | |
 | I-F3 | The monitor starts nothing when a hardware boundary it needs is missing or off | F | SPECIFIED | |
 | I-F4 | A brick has no call into the monitor | F | MODELLED | lean:Action |
-| I-F6 | A plan says which mode it needs, and the engine refuses one that asks for the monitor | F | SPECIFIED | |
+| I-F6 | A plan says which mode it needs. The engine starts no brick itself from a plan that asks for the monitor. It may prepare such a plan and hand it over | F | SPECIFIED | |
 | I-F5 | The monitor does one start or stop at a time, and nothing changes between a check and the start that it allows | F | SPECIFIED | |
 | I-S1 | Only a plan with a valid signature starts, with an image that matches its digest | S | SPECIFIED | |
 | I-S2 | What the plan does not name does not exist for the brick | S | SPECIFIED | |
 | I-S3 | The monitor looks for a plan at boot, in two fixed places, where the newest acceptable one wins, and after that only when the control brick ends, in the memory that brick left | S | SPECIFIED | |
 | I-S4 | A plan that is not newer than the last one accepted is refused, although its signature is valid. The last accepted plan itself is allowed again at boot and under `I-S6`, and nowhere else | S | SPECIFIED | |
-| I-S5 | The number and the digest of each accepted plan are in TPM storage that survives a reboot, before its bricks start | S | SPECIFIED | |
+| I-S5 | The number and the digest of each accepted plan are in TPM storage that survives a reboot, before its bricks start. They are written in one step, and no brick can write or clear them. If they are missing, no plan is accepted until the owner has set them | S | SPECIFIED | |
 | I-S6 | When the control brick ends without a valid plan, the monitor starts it again, alone, from the last accepted plan | S | SPECIFIED | |
 | I-S7 | A plan is accepted as a whole or not at all: signature, the machine it names, version, fit, every program, and it starts the control brick. Only then is it recorded and replaces the program that the monitor keeps | S | SPECIFIED | |
-| I-S10 | A new plan is stored for the next boot before the control brick ends, and never over the plan in force | S | SPECIFIED | |
+| I-S10 | A new plan is stored for the next boot before the control brick ends, together with its monitor and every program it names, those of unchanged bricks included, and never over what the plan in force needs. The control brick has to do this, and the monitor cannot check it | S | SPECIFIED | |
 | I-S11 | The monitor knows its machine's name and the key that signs plans from the TPM or from its own measured image, never from a place a brick can write. Until the owner has set these on a new machine, it accepts no plan | S | SPECIFIED | |
 | I-S12 | The program of the control brick carries the number of the plan that starts it, so that it knows which plan is in force | S | SPECIFIED | |
-| I-S13 | A plan names the monitor that applies it. When a running monitor gets a valid plan that names another one, it ends all bricks and restarts the machine, and the plan counts as accepted only when the monitor it names accepts it. At boot a monitor refuses a plan that names another | S | SPECIFIED | |
+| I-S13 | A monitor starts bricks only from a plan that says partition mode and names exactly this monitor. A plan where either is missing is refused. When a running monitor gets a valid plan that names another monitor, it first checks everything it can, the new monitor and the programs included. Then it ends all bricks and restarts the machine, and the plan counts as accepted only when the monitor it names accepts it | S | SPECIFIED | |
 | I-S14 | The monitor, the plan and each program are recorded in the TPM before they run, and no brick can change that record | S | SPECIFIED | |
+| I-S15 | Each monitor carries its own number and the lowest number that may run, both signed with the monitor key. A monitor below the lowest number in the TPM starts nothing. When a monitor accepts a plan, it raises that number to the one it carries, and nothing lowers it. No brick can write it | S | SPECIFIED | |
+| I-S16 | A plan that names a new monitor gets one try. Its number is noted in the TPM before the restart, and that plan is not tried again. If the new monitor does not accept the plan within a fixed time, the machine starts again with the old monitor and the old plan | S | SPECIFIED | |
+| I-S17 | Plan numbers count per plan key. A new plan key comes with a new monitor, which no longer lets a monitor with the old key run. The plan that brings it is signed with both keys | S | SPECIFIED | |
 | I-S9 | A plan describes the whole machine. Once it is accepted, a brick that it does not name or names differently has ended, one that it names unchanged keeps running, or stays down if it had ended by itself, and the others that it names are started | S | SPECIFIED | |
 | I-S8 | A brick can be started again alone with what it had, whatever it left, and gets no more than it had | S | MODELLED | lean:comes_back lean:comes_back_whole lean:comes_back_with_no_more lean:comes_back_with_no_more_devices |
 

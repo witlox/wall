@@ -27,6 +27,7 @@
     "Wall.wiped_is_needed",
     "Wall.check_is_needed",
     "Wall.device_check_is_needed",
+    "Wall.running_brick_gets_no_channel",
     "Wall.place_is_kept"
   ]
 }
