@@ -1,6 +1,6 @@
 # Evidence
 
-What has been run. What has been proved is in [verification.md](verification.md) and, rule by rule, in
+What has been run. What has been proved is in [guarantees.md](guarantees.md) and, rule by rule, in
 [specs/invariants.md](../specs/invariants.md).
 
 All of it on 2026-12-28, and kept in [prototypes/](../prototypes/README.md). The monitor rows ran only in QEMU on an
@@ -16,7 +16,7 @@ emulated Arm machine. The last row (`unbox`) ran directly on x86-64 Linux, witho
 | Images from Docker Hub run as confined native processes | 3 of 3 tried, with 50 to 64 system calls | [unbox](../prototypes/unbox/README.md) |
 
 **Not tested**: AMD, the IOMMU, a real network card or GPU, several cores in one brick, start and stop at run
-time, signatures, wiping, measured boot, or any real machine.
+time, signatures, wiping, measured boot, or any monitor on a real machine.
 
 ## Repeating it
 

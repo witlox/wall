@@ -5,13 +5,7 @@ time. Say what you infer and let the owner correct it. Write each answer into `d
 
 ## Ask first: these change the theorem
 
-1. **How does the image reach the monitor?** (G6) A plan is picked up when the control brick ends, and that is also
-   when its memory is wiped. Suggested: the plan and image sit in a region that the monitor takes over, checks and
-   then hands to the new brick, so nothing is copied.
-2. **What happens when the control brick ends without a valid plan?** (G7) Suggested: the monitor starts the last
-   good plan for the control brick again and touches nothing else.
-3. **Is timing in or out?** (G5) Out is honest and cheap if bricks are not after each other's keys. In means at least
-   splitting the last-level cache.
+All were answered on 2026-12-31: decisions 21, 22, 24, 25, 29, 30 and 34 to 38.
 
 ## Ask next: these change the scope
 
@@ -30,7 +24,7 @@ time. Say what you infer and let the owner correct it. Write each answer into `d
 | Envelope | cores and memory | are devices in the envelope or beside it? |
 | Handle | a named thing a brick was given | is a file or a volume a handle, or something inside a device? |
 | Channel | memory that two bricks share | is there a one-way channel? |
-| Plan | the signed list of what a brick gets | one plan per group that starts together. Does it also name the bricks that must stop first? |
+| Plan | the signed configuration of a machine: every brick on it, with what each gets | is a plan ever for a part of a machine? |
 | Monitor | the code under every operating system | does it include the boot loader stage? |
 | Engine | the tool on Linux that prepares and asks | is it the control brick, or a tool that runs in it? |
 
@@ -45,3 +39,5 @@ Say *isolated*, not *jailed*.
 | T3 | The machine's IOMMU groups let one GPU and one network card be handed over alone | list the groups on the target mainboard |
 | T4 | A graphics card can be reset completely between bricks | test with the actual card. Some AMD cards had trouble with this |
 | T5 | A boot loader can start the monitor first with measured boot | prototype with the TPM of the target machine |
+| T6 | The monitor can take a core back from a brick that switched its interrupts off | send that core an NMI on the Zen 4 machine and see that the brick ends |
+| T7 | A brick can ask the TPM for a signed report while only the monitor can change what it reports | read how the target machine's TPM separates its users, then try it there |

@@ -2,8 +2,7 @@
 
 The *why* is in [brief.md](brief.md), the exact meaning of isolation in [specs/theorem.md](../specs/theorem.md),
 and who decided what in [specs/decisions.md](../specs/decisions.md). Parts marked *proposed* are not settled.
-What has been tested is in [evidence.md](evidence.md), and how proofs reach the code in
-[verification.md](verification.md).
+What has been tested is in [evidence.md](evidence.md), and what is promised in [guarantees.md](guarantees.md).
 
 ## Shape
 
@@ -22,8 +21,9 @@ What has been tested is in [evidence.md](evidence.md), and how proofs reach the 
 **Brick.** One program from one image, with its envelope and handles. It carries its own Linux kernel, so nobody
 shares a kernel with it and there is no system call list to maintain.
 
-**Plan.** Everything a brick gets, by name: cores, memory ranges, devices, channels and the image digest. What the
-plan does not name does not exist for the brick (`I-S2`).
+**Plan.** The configuration of the machine, signed: every brick that runs on it, and for each one its cores, memory
+ranges, devices, channels and image digest. What the plan does not name does not exist for the brick (`I-S2`), and a
+brick that the plan does not name does not run (`I-S9`).
 
 **Handles.** *(proposed)* Two kinds only. A device belongs to one brick, whole. A channel is memory that exactly two
 bricks share. A filter between two bricks is a third brick that holds one end of each channel.
@@ -31,13 +31,30 @@ bricks share. A filter between two bricks is a third brick that holds one end of
 **Monitor.** It programs the vendor's hardware once per start and once per stop. It emulates nothing and offers
 bricks no calls. A trap that the hardware does not strictly need ends the brick (`I-F1`).
 
-**Changing plans.** The orchestrator is an ordinary brick. The monitor knows only that this one, the control brick,
-may leave a plan. To make a change it leaves a signed plan in a fixed place and ends, and the plan starts it again.
-It is away for a few seconds and has to keep its state outside itself. A brick ending is something the
-monitor handles anyway, and it is the only moment it looks for a plan. It checks the signature and that the plan is
-the newest, records it in the TPM, and starts the group it names (`I-S3` to `I-S5`). Other bricks keep running. The
-code that reads and checks a plan is the attack surface this adds. Only a new monitor needs a reboot, and that stops every brick. Linux in a
-brick may use kexec itself, since that replaces only its own kernel.
+**Changing plans.** A new plan replaces the old one as a whole. A brick that it names unchanged keeps running. A brick
+that it no longer names, or names differently, is ended, and what is named and not running is started. The monitor
+checks the whole plan before it ends anything, so a plan that is refused changes nothing (`I-S7`, `I-S9`).
+
+The orchestrator is an ordinary brick. The monitor knows only that this one, the control brick, may leave a plan. It
+leaves a signed plan and the programs that the plan starts in a fixed place and ends, and the plan starts it again.
+The monitor takes that memory over, checks all of it against the plan and gives it to the new bricks without a copy
+(`I-R3`, `I-R4`). The control brick is away for a few seconds and has to keep its state outside itself. That it ends
+is the only moment after boot at which the monitor looks for a plan. The monitor checks the signature and that the
+plan is the newest, and records it in the TPM (`I-S3` to `I-S5`). The code that reads and checks a plan is the attack
+surface this adds. Only a new monitor needs a reboot, and that stops every brick. Linux in a brick may use kexec
+itself, since that replaces only its own kernel.
+
+**At boot.** The boot loader reads the same file from a fixed place on disk and the monitor checks it in the same way.
+Only then, and when the control brick has to come back, the last accepted plan is allowed again (`I-S4`). There are
+two places: a new plan is stored next to the one in force before the control brick ends, so a power cut leaves at
+least one that works (`I-S3`, `I-S10`). A control brick that turns out not to work is replaced at the machine, by
+storing a newer plan there. What keeps the monitor on that disk genuine is in [One chain](#one-chain).
+
+**When there is no valid plan.** The monitor starts the control brick again, alone, from the last accepted plan
+(`I-S6`). For that it keeps the control brick's program in its own memory. The control brick gets back its memory, its
+devices and the channels it had whose other end still runs, and no more (`I-S8`). So it should not depend on another
+brick to receive plans: give it a network port of its own, or accept that a reboot may be needed. Any other brick that
+ends stays down until a new plan starts it.
 
 **Replacing one end of a channel.** The channel stays while its other end runs, and only a brick with the missing
 name can join it (`I-C2`, `I-C4`). So a brick that owns the shared network card keeps running, and is meant to see
@@ -46,9 +63,76 @@ its link go down and come back.
 **Engine.** One verb: run this signed plan. No daemon and no state of its own. *(proposed)* It speaks the command
 line that `runc` speaks, so existing orchestrators can call it.
 
-**Lifecycle.** Start and stop. A different size means a new brick with a new signed plan next to the old one, then
-a switch, then a stop. The layer above does that. A brick that joins an existing channel or needs a device the old
-one owns cannot overlap with it: there the old one stops first.
+**Lifecycle.** Start and stop. A different size means a new brick. To switch without a break, one plan names the new
+brick next to the old one, and the next plan leaves the old one out. The layer above does that. A brick that joins an
+existing channel or needs a device the old one owns cannot overlap with it: there the old one stops first.
+
+## Configuration
+
+*(proposed, not built)* A person writes the configuration as text and the engine turns it into the plan: it looks up
+digests, picks memory ranges and has the result signed. The monitor reads only the plan, which has a fixed simple
+layout, so that no text parser runs in the most trusted place.
+
+```toml
+machine = "box-1"
+version = 42
+mode = "partition"        # or "process"
+monitor = "sha256:..."    # only in partition mode
+
+[brick.control]
+image = "example.org/orchestrator@sha256:..."
+control = true            # exactly one brick has this
+cores = 1
+memory = "1G"
+devices = ["net1"]        # a port of its own, so that it can always be reached
+
+[brick.firewall]
+image = "example.org/nftables@sha256:..."
+cores = 1
+memory = "512M"
+devices = ["net0"]
+channels = ["agent"]
+
+[brick.agent]
+image = "example.org/agent@sha256:..."
+cores = 2
+memory = "2G"
+devices = ["gpu0"]
+channels = ["firewall"]
+```
+
+Take `brick.agent` out, raise the version, sign, and the agent ends while the firewall keeps running.
+
+## One chain
+
+Everything from power-on to a brick is one chain:
+
+```
+firmware  ->  monitor  ->  plan  ->  programs  ->  what the brick's own kernel loads
+```
+
+Each link does the same three things before the next one runs: it checks that the next one is what a signature or a
+digest names, it checks that it is not older than the last one, and it records it in the TPM.
+
+| Part | Its job |
+|---|---|
+| Secure Boot, with the owner's key | the firmware starts no monitor that the owner did not sign |
+| The plan | names everything on the machine by digest, **the monitor included**. One version number covers both |
+| TPM | remembers the last plan across a reboot, and holds a record of what was started |
+| Attestation | shows that record to somebody else, who can compare one plan with what runs |
+| Sealed secrets | open only when the record matches, so a machine that started something else gets no keys |
+
+**Monitor and plan stay together.** They are stored as a pair, in two places as described above. A monitor refuses a
+plan that names another monitor. So an old signed monitor with a known hole cannot run under the current plan, and the
+plan it belongs to is refused for its number. This holds as long as the hole is not in that check itself. For such a
+hole the owner has to withdraw the old monitor in the firmware.
+
+**A new monitor is a change like any other.** The plan names the new monitor. The running monitor checks the
+signature, ends all bricks and restarts the machine, which comes up with the new pair or falls back to the old one
+(`I-S13`).
+
+**Two keys.** The key for the firmware signs monitors, is used rarely and can stay offline. The monitor contains the key
+for plans, which is used for each change. Whoever steals the second one can change what runs, but not the wall itself.
 
 ## Two modes
 
@@ -57,11 +141,24 @@ one owns cannot overlap with it: there the old one stops first.
 | | Process mode | Partition mode |
 |---|---|---|
 | Boundary | one Linux kernel, with a system call allowlist and Landlock | the monitor |
-| Holds against | a brick that has no kernel exploit | root in a neighbouring brick, and its kernel |
+| Is meant to hold against | a brick that has no kernel exploit | root in a neighbouring brick, and its kernel. Not against slowing down or timing |
 | Runs on | any recent Linux | AMD Zen 4 and later first |
 | For | bricks that trust each other, laptops, development | bricks that do not |
 
 The theorem is about partition mode. Process mode makes no claim beyond its system call list.
+
+In both modes something applies the plan. What differs is how far down the chain goes:
+
+| | Process mode | Partition mode |
+|---|---|---|
+| Applies the plan | the engine, on a Linux that is there already | the monitor |
+| The plan covers | the bricks on that Linux | the whole machine |
+| A new plan comes from | whoever runs the engine | the control brick, when it ends |
+| Below it | that Linux. Its boot is not our business | the firmware |
+| Secure Boot, TPM, attestation | optional, and they say something about that Linux, not about the wall | part of the chain |
+
+The plan says which mode it needs. The engine refuses a plan that asks for the monitor, so nothing runs with a weaker
+wall than its owner signed for (`I-F6`).
 
 ## Prior art
 

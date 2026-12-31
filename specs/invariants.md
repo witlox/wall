@@ -19,16 +19,24 @@ the rule is right. Raise a status only when the evidence for it exists.
 | I-M3 | The monitor's own memory is held by no brick | M | MODELLED | lean:Owner.holds |
 | I-D1 | A device reaches only memory that the brick holding it reaches | D | MODELLED | lean:WF.dma lean:dma_is_needed |
 | I-D2 | A device's interrupts reach only cores of the brick that holds it | D | SPECIFIED | |
-| I-D3 | A device is reset before another brick gets it | D | SPECIFIED | |
+| I-D3 | A device is reset, with the memory inside it, before another brick gets it | D | SPECIFIED | |
 | I-D4 | A device is handed over only when nothing outside the plan shares its IOMMU group | D | SPECIFIED | |
+| I-D5 | Two bricks never reach device registers in the same page | D | SPECIFIED | |
+| I-D6 | A device is handed out only when no brick holds it | D | MODELLED | lean:Admit.devNew lean:devices_kept lean:device_check_is_needed |
 | I-R1 | A free frame holds nothing | R | MODELLED | lean:WF.wiped lean:wiped_is_needed |
 | I-R2 | Registers, caches and cached table entries of a brick are cleared before its cores or memory are used again | R | SPECIFIED | |
-| I-E1 | A plan is accepted only if every region is inside the machine and made of free frames | E | PROVEN | unit:region_kernel lean:Admit.onlyFree code:crates/region/src/lib.rs::admit test:crates/region/src/lib.rs::a_region_that_would_wrap_is_refused |
-| I-E2 | What a running brick has never grows | E | MODELLED | lean:envelope_never_grows |
-| I-C1 | A channel has exactly two ends | C | MODELLED | lean:shared_is_connected |
+| I-R3 | What a brick leaves for the next one is out of reach of every brick and device until a start gives it to a new brick, and what the plan does not use is wiped | R | MODELLED | lean:handover_out_of_reach lean:unused_is_wiped |
+| I-R4 | A brick starts only if all the memory it is granted holds what the plan names: the program where the plan says so, and nothing elsewhere | R | MODELLED | lean:Admit.checked lean:Admit.blank lean:check_is_needed |
+| I-R5 | Before the first start, all memory that is not the monitor's is wiped, or holds a program for that start and counts as handed over, and no device reaches any | R | SPECIFIED | |
+| I-E1 | A plan is accepted only if every region is inside the machine | E | PROVEN | unit:region_kernel code:crates/region/src/lib.rs::admit test:crates/region/src/lib.rs::a_region_that_would_wrap_is_refused |
+| I-E2 | The memory a running brick reaches never grows | E | MODELLED | lean:envelope_never_grows |
+| I-E3 | A plan hands out only frames that are free or handed over, and only to bricks | E | MODELLED | lean:Admit.onlyUnheld lean:Admit.toBrick |
+| I-E4 | Every region of a plan is made of whole frames | E | SPECIFIED | |
+| I-C1 | A channel has exactly two ends | C | MODELLED | lean:Admit.twoEnds lean:shared_is_connected |
 | I-C2 | When one end stops, the channel stays for the end that runs, with its content | C | MODELLED | lean:channel_survives |
 | I-C3 | Each end treats what is in the channel as hostile input, also what an earlier brick left there | C | SPECIFIED | |
-| I-C4 | A channel is joined only by a brick with the name of its missing end, while the other end runs | C | MODELLED | lean:Admit.joinsOwn lean:stranger_is_refused |
+| I-C4 | A channel is joined only by a brick with the name of its missing end, while the other end runs | C | MODELLED | lean:Admit.joinsOwn lean:only_missing_end_joins |
+| I-C5 | A channel may start with one end missing. Its place is kept for that name | C | MODELLED | lean:Admit.oneEndNew lean:place_is_kept |
 | I-K1 | Two bricks never share a physical core, nor its hyperthreads | K | SPECIFIED | |
 | I-K2 | A brick cannot interrupt, stop or reset a core it does not hold | K | SPECIFIED | |
 | I-K3 | Cores and memory are never promised twice | K | SPECIFIED | |
@@ -36,11 +44,22 @@ the rule is right. Raise a status only when the evidence for it exists.
 | I-F2 | A channel behind a filter opens only after the filter's rules are loaded | F | SPECIFIED | |
 | I-F3 | The monitor starts nothing when a hardware boundary it needs is missing or off | F | SPECIFIED | |
 | I-F4 | A brick has no call into the monitor | F | MODELLED | lean:Action |
+| I-F6 | A plan says which mode it needs, and the engine refuses one that asks for the monitor | F | SPECIFIED | |
+| I-F5 | The monitor does one start or stop at a time, and nothing changes between a check and the start that it allows | F | SPECIFIED | |
 | I-S1 | Only a plan with a valid signature starts, with an image that matches its digest | S | SPECIFIED | |
 | I-S2 | What the plan does not name does not exist for the brick | S | SPECIFIED | |
-| I-S3 | The monitor looks for a new plan only when a brick ends, and only in the place of the control brick | S | SPECIFIED | |
-| I-S4 | A plan older than the last one accepted is refused, although its signature is valid | S | SPECIFIED | |
-| I-S5 | Each accepted plan is recorded in the TPM before its bricks start | S | SPECIFIED | |
+| I-S3 | The monitor looks for a plan at boot, in two fixed places, where the newest acceptable one wins, and after that only when the control brick ends, in the memory that brick left | S | SPECIFIED | |
+| I-S4 | A plan that is not newer than the last one accepted is refused, although its signature is valid. The last accepted plan itself is allowed again at boot and under `I-S6`, and nowhere else | S | SPECIFIED | |
+| I-S5 | The number and the digest of each accepted plan are in TPM storage that survives a reboot, before its bricks start | S | SPECIFIED | |
+| I-S6 | When the control brick ends without a valid plan, the monitor starts it again, alone, from the last accepted plan | S | SPECIFIED | |
+| I-S7 | A plan is accepted as a whole or not at all: signature, the machine it names, version, fit, every program, and it starts the control brick. Only then is it recorded and replaces the program that the monitor keeps | S | SPECIFIED | |
+| I-S10 | A new plan is stored for the next boot before the control brick ends, and never over the plan in force | S | SPECIFIED | |
+| I-S11 | The monitor knows its machine's name and the key that signs plans from the TPM or from its own measured image, never from a place a brick can write. Until the owner has set these on a new machine, it accepts no plan | S | SPECIFIED | |
+| I-S12 | The program of the control brick carries the number of the plan that starts it, so that it knows which plan is in force | S | SPECIFIED | |
+| I-S13 | A plan names the monitor that applies it. When a running monitor gets a valid plan that names another one, it ends all bricks and restarts the machine, and the plan counts as accepted only when the monitor it names accepts it. At boot a monitor refuses a plan that names another | S | SPECIFIED | |
+| I-S14 | The monitor, the plan and each program are recorded in the TPM before they run, and no brick can change that record | S | SPECIFIED | |
+| I-S9 | A plan describes the whole machine. Once it is accepted, a brick that it does not name or names differently has ended, one that it names unchanged keeps running, or stays down if it had ended by itself, and the others that it names are started | S | SPECIFIED | |
+| I-S8 | A brick can be started again alone with what it had, whatever it left, and gets no more than it had | S | MODELLED | lean:comes_back lean:comes_back_whole lean:comes_back_with_no_more lean:comes_back_with_no_more_devices |
 
 `I-K2` and `I-F2` exist because a prototype got them wrong first: one brick could stop its neighbour's core, and a
 firewall that failed to load let everything through.

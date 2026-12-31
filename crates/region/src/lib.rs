@@ -72,6 +72,22 @@ mod tests {
     }
 
     #[test]
+    fn every_region_is_checked_against_every_other() {
+        assert_eq!(
+            admit(&[r(0, 16), r(32, 16), r(8, 16)], 64),
+            Err(Refusal::Overlap(0, 2))
+        );
+        assert_eq!(
+            admit(&[r(0, 16), r(16, 16), r(24, 16)], 64),
+            Err(Refusal::Overlap(1, 2))
+        );
+        assert_eq!(
+            admit(&[r(0, 16), r(16, 16), r(60, 8)], 64),
+            Err(Refusal::DoesNotFit(2))
+        );
+    }
+
+    #[test]
     fn a_region_that_would_wrap_is_refused() {
         assert_eq!(
             admit(&[r(u64::MAX, 2)], u64::MAX),

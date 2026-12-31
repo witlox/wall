@@ -1,7 +1,8 @@
 # Hardware
 
-AMD Zen 4 and later first, because its AVIC lets cores of one brick interrupt each other with no trap and with a
-table per brick. The other platforms were checked on 2026-12-28 from documentation only:
+AMD Zen 4 and later first, because by its documentation AVIC lets cores of one brick interrupt each other with
+no trap and with a table per brick. Nobody has measured that here yet (`T1`). All platforms were checked on 2026-12-28
+from documentation only:
 
 | Platform | Interrupts between a brick's own cores without a trap | Verdict |
 |---|---|---|

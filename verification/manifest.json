@@ -2,14 +2,31 @@
   "units": ["region_kernel"],
   "theorems": [
     "Wall.isolation",
+    "Wall.private_kept",
+    "Wall.devices_kept",
+    "Wall.rules_kept",
+    "Wall.boot_is_wf",
     "Wall.no_residue",
     "Wall.envelope_never_grows",
     "Wall.channel_survives",
     "Wall.replacement_joins",
+    "Wall.only_missing_end_joins",
     "Wall.stranger_is_refused",
+    "Wall.handover_out_of_reach",
+    "Wall.unused_is_wiped",
+    "Wall.comes_back",
+    "Wall.comes_back_whole",
+    "Wall.comes_back_with_no_more",
+    "Wall.comes_back_with_no_more_devices",
+    "Wall.restart_does_not_undo_a_plan",
     "Wall.isolation_nonvacuous",
+    "Wall.revoked_is_not_connected",
+    "Wall.program_arrives",
     "Wall.mapped_is_needed",
     "Wall.dma_is_needed",
-    "Wall.wiped_is_needed"
+    "Wall.wiped_is_needed",
+    "Wall.check_is_needed",
+    "Wall.device_check_is_needed",
+    "Wall.place_is_kept"
   ]
 }
