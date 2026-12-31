@@ -17,9 +17,10 @@ so ours is called `bricks`.
 | [specs/SEED.md](specs/SEED.md) | the questions that come first |
 | [START.md](START.md) | setting up a machine and the first session |
 
-State on 2026-12-28: the isolation theorem is proved over an abstract machine, one Rust kernel is proved against
-its compiled form, and three prototypes show the idea in an emulator. There is no engine and no monitor yet, and
-nothing here has run on real AMD hardware. Do not use it to protect anything.
+State on 2026-12-31: the isolation theorem is proved over an abstract machine, one Rust kernel is proved against
+its compiled form, and there are four prototypes. Three are small monitors that ran only in an emulator (QEMU, Arm).
+The fourth, `unbox`, has no monitor and ran directly on x86-64 Linux. There is no engine yet, and no monitor for
+AMD. Do not use it to protect anything.
 
     git clone https://github.com/witlox/wall.git && cd wall
     make setup    # once: Anneal and its pinned Lean toolchain

@@ -80,11 +80,12 @@ chips, so a laptop gets process mode.
 
 ## What has been tested
 
-All of it on 2026-12-28, in QEMU or on x86-64 Linux, and kept in [prototypes/](prototypes/README.md).
+All of it on 2026-12-28, and kept in [prototypes/](prototypes/README.md). The monitor rows ran only in QEMU on an
+emulated Arm machine. The last row (`unbox`) ran directly on x86-64 Linux, without a monitor.
 
 | Claim | Result |
 |---|---|
-| A 71-line monitor confines a partition | 4 attacks blocked. With the second stage off, the secret leaked |
+| A 71-line monitor confines a tiny test program (`partition-monitor`) | 4 attacks blocked. With the second stage off, the secret leaked |
 | Two unmodified Ubuntu kernels run side by side | yes, one core each, with no emulation |
 | Root in one cannot read the other or the monitor | blocked, and the neighbour keeps running |
 | One cannot kill the other with an interrupt | the first version failed this, the second passes (`I-K2`) |
