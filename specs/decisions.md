@@ -55,3 +55,4 @@ turn it down.
 | 47 | 2026-12-31 | A device of a brick always goes through the CPU's caches (bit 60 in `leaf`), although it may ask not to | Proposed, after a review | otherwise it can read what a wipe has not yet written to memory. May cost speed with devices that rely on going past the caches, and nobody has measured that |
 | 48 | 2026-12-31 | 44, 45 and 46 are accepted | Owner | asked and confirmed. 47 is still open |
 | 49 | 2026-12-31 | 47 is accepted | Owner | asked and confirmed |
+| 50 | 2026-12-31 | Every rule has a scenario in `specs/features/`, written before the code. The decisions that shape the system also have an ADR. The scenarios run with the `cucumber` crate, as in kiseki, in a crate for tests only | Owner, on Claude's proposal | a scenario shows a rule from outside, and an ADR keeps the alternatives. `cucumber` brings many crates, and nothing that ships depends on it |

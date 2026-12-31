@@ -5,7 +5,8 @@ description: Write the Rust function, its proof and its tests against an approve
 The goal is code that meets a contract that exists already. If `make approved` lists the spec you need, stop and
 say so: building on an unapproved claim makes changing it expensive.
 
-Write the test that fails first, attacks included, and see it fail for the reason you expect. Then write the
+Change the scenarios you are about to make true from `@waits-...` to `@runs`, write their steps, and see them fail for
+the reason you expect. Do the same with the tests for details, attacks included. Then write the
 function, call it from real code, and prove it. `cargo anneal skill proof-scaling` helps with larger proofs.
 
 If the proof does not close, the function may be wrong, the spec may be wrong, or the proof may be hard. Find out

@@ -43,8 +43,9 @@ means.
 - a `kernel.rs` has no proof, a proved function has no caller, or Rust is copied into `verification/`
 - a proof contains `sorry`, `native_decide` or a new axiom
 - the engine or the monitor grows past its size cap
+- a rule has no scenario in `specs/features/`, or a scenario names no rule or does not say whether it runs
 
-The self-test breaks a copy of the repository in 13 such ways and expects every defect to be caught.
+The self-test breaks a copy of the repository in 17 such ways and expects every defect to be caught.
 
 ## What the proofs rest on
 

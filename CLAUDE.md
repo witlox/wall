@@ -5,9 +5,14 @@ vendor built. In `docs/`, `brief.md` says why, `design.md` how, and `status.md` 
 
 ## Order of work
 
-Meaning before code: a clause in `specs/theorem.md`, a claim in `Statement.lean`, a proof, an invariant, a
-`Spec.lean` for one Rust function, a failing test, then the function. Each step can show that an earlier one was
-wrong. Then go back and fix the earlier one, because a proof about the wrong claim is worth less than no proof.
+Meaning before code: a clause in `specs/theorem.md`, a claim in `Statement.lean`, a proof, an invariant, a scenario
+in `specs/features/` that shows the rule from outside, a `Spec.lean` for one Rust function, a failing test, then the
+function. Each step can show that an earlier one was wrong. Then go back and fix the earlier one, because a proof
+about the wrong claim is worth less than no proof.
+
+A scenario starts as `@waits-code`, `@waits-monitor` or `@waits-hardware`. Work on code begins by changing it to
+`@runs` and seeing it fail. A decision that shapes the system gets an ADR in `specs/architecture/adr/` as well as its
+row in `specs/decisions.md`.
 
 | Work | Use |
 |---|---|

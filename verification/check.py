@@ -13,6 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATUSES = ("SPECIFIED", "MODELLED", "PROVEN", "ENFORCED")
 CAPS = {"crates/monitor": 1000, "crates/engine": 2000}
 ID = r"I-[A-Z]\d+"
+WHEN = ("@runs", "@waits-code", "@waits-monitor", "@waits-hardware")
 
 
 def code(path):
@@ -80,7 +81,7 @@ def gates():
         errors.append(f"theorem.md: clause ({clause}) has no invariant")
 
     # 2. Every invariant named anywhere is defined.
-    for path in [*sources, *ROOT.glob("verification/**/*.lean"), *ROOT.glob("*.md"), *ROOT.glob("specs/*.md"),
+    for path in [*sources, *ROOT.glob("verification/**/*.lean"), *ROOT.glob("*.md"), *ROOT.glob("specs/**/*.md"),
                  *ROOT.glob("docs/**/*.md")]:
         for name in sorted(set(re.findall(rf"\b{ID}\b", path.read_text())) - seen):
             errors.append(f"{path.relative_to(ROOT)}: {name} is not defined")
@@ -114,6 +115,25 @@ def gates():
         size = sum(len(code(p).splitlines()) for p in ROOT.glob(f"{crate}/src/**/*.rs"))
         if size > cap:
             errors.append(f"{crate}: {size} lines, the cap is {cap}")
+
+    # 6. Every rule has a scenario, and every scenario names a rule and says whether it runs.
+    told = set()
+    for path in sorted(ROOT.glob("specs/features/*.feature")):
+        tags = []
+        for line in map(str.strip, path.read_text().splitlines()):
+            if line.startswith("@"):
+                tags += line.split()
+            elif re.match(r"(Scenario( Outline| Template)?|Example):", line):
+                rules = {t[1:] for t in tags if re.fullmatch("@" + ID, t)}
+                where = f"{path.name}: \"{line.partition(': ')[2]}\""
+                if not rules:
+                    errors.append(f"{where} names no rule")
+                errors += [f"{where} names {r}, which no table has" for r in sorted(rules - seen)]
+                if len([t for t in tags if t in WHEN]) != 1:
+                    errors.append(f"{where} needs one of {' '.join(WHEN)}")
+                told |= rules
+                tags = []
+    errors += [f"{name}: no scenario" for name in sorted(seen - told)]
     return errors
 
 
@@ -156,6 +176,10 @@ def self_test():
         "contains sorry": edit("verification/theorem/Proof.lean", "exact h.wiped g hg", "sorry"),
         "the cap is": add("crates/monitor/src/main.rs", "static X: u8 = 0;\n" * 1001),
         "differ": add("verification/ghost/request.json", "{}"),
+        "names no rule": edit("specs/features/cores.feature", "@I-K1 ", ""),
+        "which no table has": edit("specs/features/cores.feature", "@I-K1 ", "@I-K1 @I-K99 "),
+        "needs one of": edit("specs/features/cores.feature", "@I-K1 @waits-code", "@I-K1"),
+        "I-K1: no scenario": edit("specs/features/cores.feature", "@I-K1 ", "@I-K2 "),
     }
     missed = []
     for expected, apply in cases.items():

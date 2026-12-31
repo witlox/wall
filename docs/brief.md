@@ -23,9 +23,9 @@ Turn it around: a brick starts with nothing and is given named things.
 
 ## Order of work
 
-What isolation means is stated and proved in Lean first. Each rule the proof needs becomes an invariant, each
-invariant a contract for a small Rust function, and Anneal proves the compiled function against it. Code comes
-after its contract.
+What isolation means is stated and proved in Lean first. Each rule the proof needs becomes an
+invariant with a scenario that shows it from outside, then a contract for a small Rust function, and Anneal proves the
+compiled function against it. Code comes after its contract.
 
 ## Not in scope
 
