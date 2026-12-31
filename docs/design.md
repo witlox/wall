@@ -1,7 +1,9 @@
 # Design
 
-The *why* is in [BRIEF.md](BRIEF.md), the exact meaning of isolation in [specs/theorem.md](specs/theorem.md),
-and who decided what in [specs/decisions.md](specs/decisions.md). Parts marked *proposed* are not settled.
+The *why* is in [brief.md](brief.md), the exact meaning of isolation in [specs/theorem.md](../specs/theorem.md),
+and who decided what in [specs/decisions.md](../specs/decisions.md). Parts marked *proposed* are not settled.
+What has been tested is in [evidence.md](evidence.md), and how proofs reach the code in
+[verification.md](verification.md).
 
 ## Shape
 
@@ -60,58 +62,6 @@ one owns cannot overlap with it: there the old one stops first.
 | For | bricks that trust each other, laptops, development | bricks that do not |
 
 The theorem is about partition mode. Process mode makes no claim beyond its system call list.
-
-## Hardware
-
-AMD Zen 4 and later first, because its AVIC lets cores of one brick interrupt each other with no trap and with a
-table per brick. The other platforms were checked on 2026-12-28 from documentation only:
-
-| Platform | Interrupts between a brick's own cores without a trap | Verdict |
-|---|---|---|
-| AMD Zen 4 and later | yes, AVIC | first |
-| Intel Sapphire Rapids and later | yes, but CPUID always traps | needs a small exception to `I-F1` |
-| Arm GICv3 and GICv4 | no, sending traps | one core per brick, as in the prototype |
-| Arm GICv5 | yes | no chip found on sale |
-| RISC-V | not checked in depth | watch |
-
-A full GPU goes to one brick. Splitting a card (SR-IOV) is optional and later: Realtek cards cannot, and AMD
-offers it only on Instinct and the Radeon PRO V710. No Intel network cards. AVIC may be switched off on mobile
-chips, so a laptop gets process mode.
-
-## What has been tested
-
-All of it on 2026-12-28, and kept in [prototypes/](prototypes/README.md). The monitor rows ran only in QEMU on an
-emulated Arm machine. The last row (`unbox`) ran directly on x86-64 Linux, without a monitor.
-
-| Claim | Result |
-|---|---|
-| A 71-line monitor confines a tiny test program (`partition-monitor`) | 4 attacks blocked. With the second stage off, the secret leaked |
-| Two unmodified Ubuntu kernels run side by side | yes, one core each, with no emulation |
-| Root in one cannot read the other or the monitor | blocked, and the neighbour keeps running |
-| One cannot kill the other with an interrupt | the first version failed this, the second passes (`I-K2`) |
-| Stock nftables filters a channel between two bricks | yes. A broken rules file keeps the channel closed (`I-F2`) |
-| Images from Docker Hub run as confined native processes | 3 of 3 tried, with 50 to 64 system calls |
-
-**Not tested**: AMD, the IOMMU, a real network card or GPU, several cores in one brick, start and stop at run
-time, signatures, wiping, measured boot, or any real machine.
-
-## How the proof reaches the code
-
-```
-specs/theorem.md            words, approved by the owner
-theorem/Statement.lean      the same in Lean, approved by the owner
-theorem/Proof.lean          the claims follow from the rules WF and Admit
-specs/invariants.md         each rule, and how far it has got
-<unit>/Spec.lean            what one Rust function must decide, approved by the owner
-<unit>/Proof.lean           the compiled function decides exactly that
-crates/**/kernel.rs         the function, called by real code
-attack tests                the hardware does what the axioms say
-```
-
-Two limits shape the code. First, Anneal reasons about functions over plain numbers, without pointers, and its
-authors call it alpha software. Every decision therefore goes into a small `kernel.rs`, and the code that writes
-registers and tables only carries decisions out. Second, no proof here covers that carrying out: assembly, the
-page-table writes and the hardware itself are covered by attack tests and by review.
 
 ## Prior art
 

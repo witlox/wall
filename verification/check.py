@@ -80,7 +80,8 @@ def gates():
         errors.append(f"theorem.md: clause ({clause}) has no invariant")
 
     # 2. Every invariant named anywhere is defined.
-    for path in [*sources, *ROOT.glob("verification/**/*.lean"), *ROOT.glob("*.md"), *ROOT.glob("specs/*.md")]:
+    for path in [*sources, *ROOT.glob("verification/**/*.lean"), *ROOT.glob("*.md"), *ROOT.glob("specs/*.md"),
+                 *ROOT.glob("docs/**/*.md")]:
         for name in sorted(set(re.findall(rf"\b{ID}\b", path.read_text())) - seen):
             errors.append(f"{path.relative_to(ROOT)}: {name} is not defined")
 
@@ -148,7 +149,7 @@ def self_test():
         "does not exist": edit(inv, "lean:WF.mapped", "lean:WF.nothing"),
         "needs ['code', 'test']": edit(inv, "| D | SPECIFIED |", "| D | ENFORCED |"),
         "has no invariant": edit("specs/theorem.md", "| **(M)**", "| **(Q)** | x | x |\n| **(M)**"),
-        "is not defined": edit("DESIGN.md", "\n", "\nI-M99\n"),
+        "is not defined": edit("docs/design.md", "\n", "\nI-M99\n"),
         "nothing calls it": edit("crates/region/src/lib.rs", "kernel::region_fits(", "kernel_region_fits_no("),
         "no verification unit": add("crates/region/src/other_kernel.rs", "pub const fn x() {}\n"),
         "Rust copies": add("verification/region_kernel/copy.rs", ""),

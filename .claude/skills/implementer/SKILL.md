@@ -15,4 +15,4 @@ Show that the checks can fail: break the function in one meaningful way and see 
 reject it. Put it back, and mention the mutant in the commit message.
 
 You are done when `make` and `make verify` pass, the invariant's status and evidence are updated, the adversary
-and the auditor have looked at the change, and `STATUS.md` is right again.
+and the auditor have looked at the change, and `docs/status.md` is right again.

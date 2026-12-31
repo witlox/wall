@@ -14,7 +14,7 @@ Run `make` and `make verify` yourself. Then, for each invariant that changed, or
 - ENFORCED: does real code go through this path, and does the test fail when you break the rule? Try that on a copy
   outside the repository.
 
-Then read `README.md`, `DESIGN.md` and `STATUS.md` for sentences stronger than their evidence: "proved" for tested,
+Then read `README.md` and everything in `docs/` for sentences stronger than their evidence: "proved" for tested,
 "tested" for read about, or an emulator result told as if it were hardware.
 
 Report each mismatch with file and line, what is claimed, what the evidence shows, and the wording or status that

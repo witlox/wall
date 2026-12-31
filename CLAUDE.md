@@ -1,7 +1,7 @@
 # wall
 
 A small isolation engine: an existing image runs natively as an isolated brick, inside a boundary the hardware
-vendor built. `BRIEF.md` says why, `DESIGN.md` how, `STATUS.md` where we are.
+vendor built. In `docs/`, `brief.md` says why, `design.md` how, and `status.md` where we are.
 
 ## Order of work
 
@@ -36,7 +36,7 @@ adversary before a spec goes to the owner, and both before a change is called do
   `verification/check.py` go up only with a row in `specs/decisions.md` from the owner.
 - **Borrow before building.** If Linux or a common tool does it already, line that up inside a brick.
 - When two sources disagree: `specs/theorem.md`, then `specs/invariants.md`, then `specs/decisions.md`, then
-  `DESIGN.md`, then code. Say that they disagree and do not quietly pick one.
+  `docs/design.md`, then code. Say that they disagree and do not quietly pick one.
 
 ## Commands
 

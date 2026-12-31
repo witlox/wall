@@ -11,11 +11,12 @@ so ours is called `bricks`.
 
 | Read | For |
 |---|---|
-| [BRIEF.md](BRIEF.md) | what it is, for whom, and when to stop |
-| [DESIGN.md](DESIGN.md) | how it works, what is tested, prior art |
-| [specs/theorem.md](specs/theorem.md) | what isolation means here, exactly |
-| [specs/SEED.md](specs/SEED.md) | the questions that come first |
-| [START.md](START.md) | setting up a machine and the first session |
+| [Brief](docs/brief.md) | what it is, what is not in scope, and when to stop |
+| [Design](docs/design.md) | how it works, prior art |
+| [Theorem](specs/theorem.md) | what isolation means here, exactly |
+| [Evidence](docs/evidence.md) | what has been run, and what has not |
+| [Getting started](docs/getting-started.md) | setting up a machine and the first session |
+| [All documentation](docs/README.md) | the rest: hardware, verification, status, decisions, open questions |
 
 State on 2026-12-31: the isolation theorem is proved over an abstract machine, one Rust kernel is proved against
 its compiled form, and there are four prototypes. Three are small monitors that ran only in an emulator (QEMU, Arm).
