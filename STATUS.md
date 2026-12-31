@@ -19,4 +19,3 @@ Known weak spots:
   pairs is tested, not proved.
 - The proofs were checked with Anneal 0.2.0-alpha.17 on x86-64 Linux only.
 - The rules for signed plans (`I-S1` to `I-S5`) are words only, and nothing models when the monitor reads a plan.
-- CI has not run yet.
