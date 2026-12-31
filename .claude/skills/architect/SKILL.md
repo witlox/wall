@@ -9,6 +9,9 @@ Begin with the clause. Which rule must some code decide or carry out for it to h
 `specs/invariants.md` and at least one scenario in `specs/features/` that shows it from outside. A scenario that a
 program refusing everything would pass needs a reason in its last step, or a counterpart that is accepted.
 
+Give the rule its place in `specs/architecture/architecture.md`: the module that carries it, what that module offers,
+who calls it, and which of proof and scenario shows it. Code follows that document and does not grow its own design.
+
 Then split the rule: the *decision*, a function over plain numbers in a `kernel.rs`, and the *effect*, everything
 that touches hardware or pointers. The decision gets a proof. The effect gets an attack test, and it should be too
 simple to hide a decision.

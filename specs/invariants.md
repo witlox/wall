@@ -54,6 +54,7 @@ the rule is right. Raise a status only when the evidence for it exists.
 | I-F4 | A brick has no call into the monitor | F | MODELLED | lean:Action |
 | I-F6 | A plan says which mode it needs. The engine starts no brick itself from a plan that asks for the monitor. It may prepare such a plan and hand it over | F | SPECIFIED | |
 | I-F5 | The monitor does one start or stop at a time, and nothing changes between a check and the start that it allows | F | SPECIFIED | |
+| I-F7 | The end of a brick counts only for the start it belongs to. A report about a start that is already over changes nothing | F | SPECIFIED | |
 | I-S1 | Only a plan with a valid signature starts, with an image that matches its digest | S | SPECIFIED | |
 | I-S2 | What the plan does not name does not exist for the brick | S | SPECIFIED | |
 | I-S3 | The monitor looks for a plan at boot, in two fixed places, where the newest acceptable one wins, and after that only when the control brick ends, in the memory that brick left | S | SPECIFIED | |
@@ -70,6 +71,7 @@ the rule is right. Raise a status only when the evidence for it exists.
 | I-S16 | A plan that names a new monitor gets one try. Its number is noted in the TPM before the restart, and unless it was accepted it is not tried again. If the new monitor does not accept the plan within a fixed time, the machine starts again with the old monitor and the old plan | S | SPECIFIED | |
 | I-S17 | Plan numbers count per plan key. A new plan key comes with a new monitor, which no longer lets a monitor with the old key run. If the record is for another key than the monitor's own, the plan must be signed with both keys, and counting starts there | S | SPECIFIED | |
 | I-S18 | A monitor that starts and finds that the last accepted plan names another monitor starts no brick and starts that one instead. This is not a try, and a monitor below the lowest number does it too | S | SPECIFIED | |
+| I-S19 | In a plan every brick has a name of its own, every device goes to one brick, and no brick has a channel to itself | S | SPECIFIED | |
 | I-S9 | A plan describes the whole machine. Once it is accepted, a brick that it does not name or names differently has ended, one that it names unchanged keeps running, or stays down if it had ended by itself, and the others that it names are started | S | SPECIFIED | |
 | I-S8 | A brick can be started again alone with what it had, whatever it left, and gets no more than it had | S | MODELLED | lean:comes_back lean:comes_back_whole lean:comes_back_with_no_more lean:comes_back_with_no_more_devices |
 

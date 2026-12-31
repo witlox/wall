@@ -218,3 +218,15 @@ Feature: Signed plan (clause S)
     When the firmware starts monitor 5
     Then monitor 5 starts no brick
     And monitor 6 runs with the bricks of plan 43
+
+  @I-S19 @I-C1 @waits-code
+  Scenario Outline: A plan that uses something twice is refused
+    Given a signed plan that would be accepted
+    When <change> and the plan is signed again and checked
+    Then the plan is refused because <reason>
+
+    Examples:
+      | change                                      | reason                                |
+      | a second brick is also called "agent"       | the name "agent" is there twice       |
+      | "agent" and "firewall" both name the card   | the card is given twice               |
+      | "agent" names a channel to "agent"          | a channel needs two different bricks  |

@@ -21,6 +21,7 @@ because the checks read them.
 | [theorem.md](../specs/theorem.md) | what isolation means here, exactly, with its assumptions and gaps |
 | [invariants.md](../specs/invariants.md) | each rule, and how far it has got |
 | [features/](../specs/features/) | at least one scenario per rule, often for a part of it, as something you can observe. Scenarios tagged `@runs` are tests, the others wait for code, the monitor or the hardware |
+| [architecture/architecture.md](../specs/architecture/architecture.md) | the parts, who calls whom, and what shows that each rule holds. Proposed |
 | [architecture/adr/](../specs/architecture/adr/README.md) | the nine decisions that shape the system, with their alternatives |
 | [decisions.md](../specs/decisions.md) | who decided what, and why |
 | [SEED.md](../specs/SEED.md) | the open questions, most important first |

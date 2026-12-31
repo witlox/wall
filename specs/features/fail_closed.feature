@@ -47,3 +47,9 @@ Feature: Fail closed (clause F)
     Given a signed plan that says partition mode
     When it is given to the engine on an ordinary Linux
     Then no brick has started and the message names the mode
+
+  @I-F7 @waits-code
+  Scenario: Two cores of one brick report its end
+    Given the control brick runs on two cores and leaves no plan
+    When both cores report at the same time that it ended
+    Then the control brick was started again once, and it still runs

@@ -5,19 +5,32 @@ vendor built. In `docs/`, `brief.md` says why, `design.md` how, and `status.md` 
 
 ## Order of work
 
-Meaning before code: a clause in `specs/theorem.md`, a claim in `Statement.lean`, a proof, an invariant, a scenario
-in `specs/features/` that shows the rule from outside, a `Spec.lean` for one Rust function, a failing test, then the
-function. Each step can show that an earlier one was wrong. Then go back and fix the earlier one, because a proof
-about the wrong claim is worth less than no proof.
+Meaning before code, and design before code. Three kinds of evidence, each for its own question:
 
-A scenario starts as `@waits-code`, `@waits-monitor` or `@waits-hardware`. Work on code begins by changing it to
-`@runs` and seeing it fail. A decision that shapes the system gets an ADR in `specs/architecture/adr/` as well as its
-row in `specs/decisions.md`.
+| Question | Answered by |
+|---|---|
+| Does each decision do the right thing, and do they add up to the theorem? | Lean and Anneal: clause, claim, invariant, `Spec.lean`, proof |
+| Are the parts connected, in the right order? | scenarios in `specs/features/`, through the real entry points, with only the hardware replaced |
+| Does a helper do its small job? | a unit test, written before the helper |
+
+The order is:
+
+1. **Meaning.** A clause in `specs/theorem.md`, a claim in `Statement.lean`, a proof, an invariant, a scenario.
+2. **Architecture.** `specs/architecture/architecture.md` says which module carries the rule, what it offers and who
+   calls it. No code without a place there. When code wants another shape, the document changes first.
+3. **Proof.** `Spec.lean` for each decision, then the function and its proof.
+4. **Wiring.** The scenario changes from `@waits-...` to `@runs` and fails. A step that calls a proven function
+   directly repeats the proof and connects nothing.
+5. **Helpers.** What the scenario still needs, test first, with the interface from the architecture.
+
+Each step can show that an earlier one was wrong. Then go back and fix the earlier one, because a proof about the
+wrong claim is worth less than no proof. A decision that shapes the system gets an ADR in `specs/architecture/adr/` as
+well as its row in `specs/decisions.md`.
 
 | Work | Use |
 |---|---|
 | Find out what is meant | `/analyst` |
-| Turn a clause into invariants, a kernel and its spec | `/architect` |
+| Turn a clause into invariants, a place in the architecture, a kernel and its spec | `/architect` |
 | Write code and proof against an approved spec | `/implementer` |
 | Attack a spec or a change | the `adversary` agent |
 | Check that claims match evidence | the `auditor` agent |
