@@ -105,8 +105,8 @@ channels = ["firewall"]
 Take `brick.agent` out, raise the version, sign, and the agent ends while the firewall keeps running.
 
 Both bricks name the channel. A plan in which only one of them does, while both appear, is refused (`I-C6`). To cut
-the agent off and keep it running without restarting the firewall, give the agent a new name and no channel: the
-firewall keeps an empty place for the old name.
+the agent off without restarting the firewall, give the agent a new name and no channel. The firewall keeps running,
+with an empty place for the old name. The agent itself is a new brick then and starts afresh.
 
 ## One chain
 
@@ -117,7 +117,8 @@ firmware  ->  monitor  ->  plan  ->  programs  ->  what the brick's own kernel l
 ```
 
 Each link does the same three things before the next one runs: it checks that the next one is what a signature or a
-digest names, it checks that it is not older than the last one, and it records it in the TPM.
+digest names, it checks that it is not too old, and it records it in the TPM. The firmware cannot do the second check
+for the monitor, so the monitor does that for itself (`I-S15`).
 
 | Part | Its job |
 |---|---|
@@ -134,9 +135,14 @@ old monitor in the firmware.
 
 **Changing the monitor.** The plan names the new monitor. The running monitor checks everything it can, notes the plan
 in the TPM, ends all bricks and restarts the machine, and the new monitor decides whether it accepts the plan. It gets
-one try. If it refuses or hangs, the machine comes back with the old pair, and another try needs a newer plan
-(`I-S13`, `I-S16`). The firmware can probably do most of this: UEFI has a boot entry that is used once. That and the
-watchdog for a monitor that hangs are not tried yet (`T8`).
+one try. If it refuses, or hangs before it accepts, the machine comes back with the old pair, and another try needs a
+newer plan (`I-S13`, `I-S16`). Once it has accepted, there is no way back by itself, and a new monitor that fails at
+its first brick is repaired at the machine. The firmware can probably do most of this: UEFI has a boot entry that is
+used once. That and the watchdog for a monitor that hangs are not tried yet (`T8`).
+
+**One record decides.** Accepting a plan is one write to the TPM, which holds the plan, its key, its monitor and the
+lowest monitor number (`I-S5`). If the firmware starts the wrong one of the two monitors after a power cut, that one
+sees in the record which monitor is in force and starts it (`I-S18`).
 
 **Two keys.** The key for the firmware signs monitors, is used rarely and can stay offline. The monitor contains the
 key for plans, which is used for each change. Whoever steals the second one can change what runs, and can pick any
@@ -144,8 +150,11 @@ monitor that the owner signed and still allows.
 
 **Old monitors.** That is why each monitor has a number of its own, and carries the lowest number that may still run.
 Both are signed with the offline key. The TPM keeps the lowest number, and it only goes up (`I-S15`). So after a hole
-is found, the next monitor shuts out the old ones for good, and there is no way back to them. A stolen plan key is
-replaced in the same way, by a new monitor that contains the new key (`I-S17`).
+is found, the next monitor shuts out the old ones once it has accepted its plan, and there is no way back to them.
+
+**Replacing the plan key.** The new key comes in a new monitor, with a plan that is signed with both keys (`I-S17`).
+After a theft the owner does this at the machine: the thief can sign a plan with the highest possible number, and then
+the old monitor refuses everything the owner sends.
 
 ## Two modes
 

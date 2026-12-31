@@ -5,7 +5,7 @@ time. Say what you infer and let the owner correct it. Write each answer into `d
 
 ## Ask first: these change the theorem
 
-All were answered on 2026-12-31: decisions 21, 22, 24, 25, 29, 30 and 34 to 42.
+All were answered on 2026-12-31: decisions 21, 22, 24, 25, 29, 30 and 34 to 42. The owner can still overrule 43.
 
 ## Ask next: these change the scope
 
