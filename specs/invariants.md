@@ -17,21 +17,28 @@ the rule is right. Raise a status only when the evidence for it exists.
 | I-M1 | A brick's second-stage tables map only frames the brick holds | M | MODELLED | lean:WF.mapped lean:mapped_is_needed |
 | I-M2 | No address is in two regions of a plan | M | PROVEN | unit:region_kernel code:crates/region/src/lib.rs::admit test:crates/region/src/lib.rs::one_shared_byte_is_refused_in_either_order |
 | I-M3 | The monitor's own memory is held by no brick | M | MODELLED | lean:Owner.holds |
+| I-M4 | An entry that points to a further table points only into the memory that holds this brick's tables of the level below | M | SPECIFIED | |
+| I-M5 | Each brick has its own memory for the tables of each level, apart from all other memory. It is wiped first, and after that each word in it comes from `leaf` or `link` for that level and that brick's regions | M | SPECIFIED | |
+| I-M6 | A core that runs a brick walks that brick's tables, from its table of level 4, with four levels and without protection keys (`CR4.LA57` and `CR4.PKE` are 0), and entry 0 of the monitor's PAT is write-back | M | SPECIFIED | |
+| I-M7 | A brick starts only if every page of its regions is mapped. Two of its regions never meet at the addresses the brick sees, and these stay below 2^48 | M | SPECIFIED | |
 | I-D1 | A device reaches only memory that the brick holding it reaches | D | MODELLED | lean:WF.dma lean:dma_is_needed |
 | I-D2 | A device's interrupts reach only cores of the brick that holds it | D | SPECIFIED | |
 | I-D3 | A device is reset, with the memory inside it, before another brick gets it | D | SPECIFIED | |
 | I-D4 | A device is handed over only when nothing outside the plan shares its IOMMU group | D | SPECIFIED | |
-| I-D5 | Two bricks never reach device registers in the same page | D | SPECIFIED | |
+| I-D5 | A page with device registers that a brick reaches holds no registers of anything else | D | SPECIFIED | |
+| I-D7 | The devices of a brick are translated by the same tables as its cores, and nothing goes around them: in the IOMMU's entry for the device translation is on, with this brick's table of level 4 and a domain number of its own. Requests that the device calls translated, port I/O and system management messages are refused, table walks see the CPU's caches, and no address range is excluded | D | SPECIFIED | |
 | I-D6 | A device is handed out only when no brick holds it | D | MODELLED | lean:Admit.devNew lean:devices_kept lean:device_check_is_needed |
 | I-R1 | A free frame holds nothing | R | MODELLED | lean:WF.wiped lean:wiped_is_needed |
-| I-R2 | Registers, caches and cached table entries of a brick are cleared before its cores or memory are used again | R | SPECIFIED | |
+| I-R2 | Registers, caches and cached table entries of a brick, those in the IOMMU included, are cleared before its cores, memory, tables, devices or domain number are used again | R | SPECIFIED | |
 | I-R3 | What a brick leaves for the next one is out of reach of every brick and device until a start gives it to a new brick, and what the plan does not use is wiped | R | MODELLED | lean:handover_out_of_reach lean:unused_is_wiped |
 | I-R4 | A brick starts only if all the memory it is granted holds what the plan names: the program where the plan says so, and nothing elsewhere | R | MODELLED | lean:Admit.checked lean:Admit.blank lean:check_is_needed |
 | I-R5 | Before the first start, all memory that is not the monitor's is wiped, or holds a program for that start and counts as handed over, and no device reaches any | R | SPECIFIED | |
+| I-R6 | A wipe or a check of memory counts only once the CPU's caches have been written back and emptied for that memory, and nothing else can reach it any more | R | SPECIFIED | |
 | I-E1 | A plan is accepted only if every region is inside the machine | E | PROVEN | unit:region_kernel code:crates/region/src/lib.rs::admit test:crates/region/src/lib.rs::a_region_that_would_wrap_is_refused |
 | I-E2 | The memory a running brick reaches never grows | E | MODELLED | lean:envelope_never_grows |
 | I-E3 | A plan hands out only frames that are free or handed over, and only to bricks | E | MODELLED | lean:Admit.onlyUnheld lean:Admit.toBrick |
 | I-E4 | Every region of a plan is made of whole frames | E | SPECIFIED | |
+| I-E5 | A region is either memory that the firmware calls usable, or registers of a device that the plan gives to that brick. It never covers registers of the IOMMU or of an interrupt controller, PCI configuration space or the range for interrupt messages | E | SPECIFIED | |
 | I-C1 | A channel has exactly two ends | C | MODELLED | lean:Admit.twoEnds lean:shared_is_connected |
 | I-C2 | When one end stops, the channel stays for the end that runs, with its content | C | MODELLED | lean:channel_survives |
 | I-C3 | Each end treats what is in the channel as hostile input, also what an earlier brick left there | C | SPECIFIED | |

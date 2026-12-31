@@ -31,6 +31,14 @@ bricks share. A filter between two bricks is a third brick that holds one end of
 **Monitor.** It programs the vendor's hardware once per start and once per stop. It emulates nothing and offers
 bricks no calls. A trap that the hardware does not strictly need ends the brick (`I-F1`).
 
+**Page tables.** *(decisions 44 to 47)* A brick has one set of tables, and its cores and its devices both go through
+it (`I-D7`). Two small functions make every word in them: `leaf` maps a page and `link` points to the next table.
+`leaf` refuses a page that is not completely inside the brick's region, and `link` a table that is not the brick's
+own. What they must do is in [`table_kernel/Spec.lean`](../verification/table_kernel/Spec.lean). The words alone are
+not enough. The code around them has to put each word into a table of the right level (`I-M5`), and to set up the CPU
+and the IOMMU so that they start at the right table, read it in the right way and never go around it (`I-M6`, `I-D7`).
+That part is to be checked by review and attack tests, not by proof.
+
 **Changing plans.** A new plan replaces the old one as a whole. A brick that it names unchanged keeps running. A brick
 that it no longer names, or names differently, is ended, and what is named and not running is started. The monitor
 checks the whole plan before it ends anything, so a plan that is refused changes nothing (`I-S7`, `I-S9`).

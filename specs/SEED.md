@@ -42,3 +42,4 @@ Say *isolated*, not *jailed*.
 | T6 | The monitor can take a core back from a brick that switched its interrupts off | send that core an NMI on the Zen 4 machine and see that the brick ends |
 | T7 | A brick can ask the TPM for a signed report while only the monitor can change what it reports | read how the target machine's TPM separates its users, then try it there |
 | T8 | The firmware can start a new monitor once and go back to the old one by itself, also when the new one hangs | on the target machine: a one-time boot entry (UEFI `BootNext`), and the hardware watchdog |
+| T9 | The IOMMU of the target machine walks the same tables as the CPU | read the current IOMMU specification (AMD 48882), then let a device write inside and outside its brick's memory |
