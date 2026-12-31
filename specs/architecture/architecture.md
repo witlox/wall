@@ -54,8 +54,8 @@ Three things keep this honest:
 
 | Crate | Does | Offers | Called by | State |
 |---|---|---|---|---|
-| `region` | ranges of memory: do they fit, are they whole pages, do they stay apart | `admit`, and the list of accepted ranges that only `admit` can make | `wall` | exists, without whole pages and without that type |
-| `tables` | fills the page tables of one brick, from accepted ranges only | `build` | `wall` | exists, but takes any list |
+| `region` | ranges of memory: do they fit, are they whole pages, do they stay apart | `admit`, and the list of accepted ranges that only `admit` can make | `wall` | exists |
+| `tables` | fills the page tables of one brick, from accepted ranges only | `build` | `wall` | exists |
 | `plan` | the fixed layout of a plan: bytes to plan, and back for the engine | `read`, `write` | `wall`, `engine` | to do |
 | `wall` | the steps of section 1, and what the monitor remembers. No hardware, no `unsafe`, no allocation | `boot`, `ended` | `monitor`, `acceptance` | to do |
 | `monitor` | the program that boots. Implements `Board` for AMD, and is the only place with `unsafe` | nothing | the firmware | to do |
@@ -106,7 +106,7 @@ Each decision is a function over plain numbers in a `kernel.rs`, with a contract
 |---|---|---|
 | ranges: inside, apart | `I-E1`, `I-M2` | proved |
 | words of the page tables | `I-M1`, `I-M4` | proved |
-| ranges: whole pages, and inside one usable range | `I-E4`, `I-E5` | contract, no code |
+| ranges: whole pages, and inside one usable range | `I-E4`, `I-E5` | proved |
 | sets of cores: apart, and all of them exist. A core number stands for a whole core with its hyperthreads, so the functions for ranges do this too | `I-K1`, `I-K3` | functions proved, nothing calls them for cores |
 | devices: each once, and no channel to oneself. That each name comes once is a comparison of equal numbers in the loop | `I-S19`, `I-C1` | to do |
 | may this plan number be accepted now | `I-S4`, `I-S17` | contract, no code |
@@ -161,9 +161,9 @@ what the plan names. A running brick keeps its cores and its memory until it doe
 drops it. It leaves out that a brick finds all its memory at the right place (`I-M7`): a brick without
 that does not work, but harms nobody.
 
-**What `wall::check` must compare besides.** Two ranges of one brick may not meet, in the machine or at the addresses the
-brick sees (`I-M2`, `I-M7`). `tables::build` refuses the second kind now, but that is after step 5, where nothing may be
-refused any more.
+**What `region::admit` compares besides.** Two ranges of one brick may not meet, in the machine or at the addresses the
+brick sees (`I-M2`, `I-M7`). `tables::build` runs after step 5, where nothing may be refused any more. What it can still
+refuse is too little memory for tables, or tables in the wrong place, and `wall::check` has to exclude both.
 
 ### Scenarios: the wiring
 
@@ -222,8 +222,6 @@ two lists.
 
 ## 6. What this changes in what we have
 
-- `region::admit` returns the accepted ranges as a type of its own, and `tables::build` takes only that. The two types
-  named `Region` become one.
 - The scenarios that run now call a library directly. They go through `boot`. Some texts change with that: a region over
   its own tables, for example, is then refused earlier, because it is memory of the monitor. Steps that call `leaf` and
   `link` become unit tests, because the proof covers them.

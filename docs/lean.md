@@ -12,7 +12,7 @@ There are three kinds of Lean here:
 | Part | Is about | Files |
 |---|---|---|
 | The theorem | isolation as an idea: an imagined machine with memory, bricks and devices | `verification/theorem/` |
-| The units | a few small Rust functions each, in the form the compiler made of it | `verification/<unit>/`, now `region_kernel` and `table_kernel`. `page_kernel` and `wall_kernel` have a claim and no function yet |
+| The units | a few small Rust functions each, in the form the compiler made of it | `verification/<unit>/`, now `region_kernel`, `page_kernel` and `table_kernel`. `wall_kernel` has a claim and no function yet |
 | The bridge | how the two belong together: a monitor that uses these functions in the described way is such a machine | `verification/bridge/` |
 
 All are split in the same way. One file says **what is claimed** and is meant to be read: `Statement.lean` or

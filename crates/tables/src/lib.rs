@@ -5,21 +5,11 @@
 
 pub mod kernel;
 
-use region::kernel::{region_fits, regions_disjoint};
+use region::Accepted;
+use region::kernel::regions_disjoint;
 
 /// One page table.
 pub type Table = [u64; 512];
-
-/// The brick sees the memory `[base, base + len)` of the machine at `start`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Region {
-    /// First address in the machine.
-    pub base: u64,
-    /// Length in bytes.
-    pub len: u64,
-    /// First address as the brick sees it.
-    pub start: u64,
-}
 
 /// The memory for this brick's tables of one level, which nothing else uses
 /// (`I-M5`).
@@ -32,13 +22,9 @@ pub struct Level<'a> {
     pub tables: &'a mut [Table],
 }
 
-/// Why a brick does not start. The numbers are positions in the regions.
+/// Why a brick does not start. The numbers are positions in the plan.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
-    /// The region is empty, or the brick would see it at 2^48 or above.
-    OutOfRange(usize),
-    /// The brick would see two regions at the same address.
-    Meet(usize, usize),
     /// The region covers memory for the tables.
     CoversTables(usize),
     /// A part of the region is not a whole page.
@@ -50,24 +36,27 @@ pub enum Refusal {
     BadTables,
 }
 
-/// The first address that four levels cannot name.
-const END: u64 = 1 << 48;
-
-/// Fills the tables so that the brick reaches its regions and nothing else,
-/// and returns the address of its table of level 4. `levels[0]` is level 1.
+/// Fills the tables so that `brick` reaches its regions and nothing else, and
+/// returns the address of its table of level 4. `levels[0]` is level 1.
+///
+/// The regions were accepted before, so they are whole pages, apart, and at
+/// addresses that four levels can name.
 ///
 /// The caller sees to what this function cannot:
 /// - each [`Level::at`] is where its tables really are;
-/// - `regions` are the ones that [`region::admit`] accepted, together with the
-///   memory of these tables and all else in use (`I-M2`, `I-M3`, `I-E1`);
-/// - none of them covers registers that are not this brick's (`I-E5`);
+/// - [`region::admit`] knew all other memory of the monitor (`I-M3`);
+/// - no region covers registers that are not this brick's (`I-E5`);
 /// - cores and devices of an earlier brick have stopped using this memory, and
 ///   nothing remembers its old words (`I-R2`);
 /// - after a refusal, nothing uses the tables. Some words may be in them.
 ///
 /// # Errors
 /// The first [`Refusal`] found. The brick must not start then (`I-M7`).
-pub fn build(regions: &[Region], levels: &mut [Level<'_>; 4]) -> Result<u64, Refusal> {
+pub fn build(
+    accepted: Accepted<'_>,
+    brick: usize,
+    levels: &mut [Level<'_>; 4],
+) -> Result<u64, Refusal> {
     for level in levels.iter_mut() {
         level.tables.as_flattened_mut().fill(0);
     }
@@ -87,15 +76,7 @@ pub fn build(regions: &[Region], levels: &mut [Level<'_>; 4]) -> Result<u64, Ref
         return Err(Refusal::BadTables);
     }
     let mut used = [0, 0, 0, 1];
-    for (i, r) in regions.iter().enumerate() {
-        if !region_fits(r.start, r.len, END) {
-            return Err(Refusal::OutOfRange(i));
-        }
-        for (j, other) in regions[..i].iter().enumerate() {
-            if !regions_disjoint(other.start, other.len, r.start, r.len) {
-                return Err(Refusal::Meet(j, i));
-            }
-        }
+    for (i, r) in accepted.of(brick) {
         for level in levels.iter() {
             if !regions_disjoint(level.at, bytes(level), r.base, r.len) {
                 return Err(Refusal::CoversTables(i));
@@ -175,12 +156,16 @@ const fn index(entry: u64, area: u64) -> usize {
 mod tests {
     use super::*;
 
+    use region::{Region, Stretch, admit};
+
     const FAR: Region = Region {
+        brick: 0,
         base: 0x200_0000,
         len: 0x1000,
         start: 0x80_0000_0000,
     };
     const NEAR: Region = Region {
+        brick: 0,
         base: 0x300_0000,
         len: 0x1000,
         start: 0,
@@ -198,7 +183,12 @@ mod tests {
                 tables: &mut tables[..count],
             }
         });
-        build(regions, &mut levels)
+        let all = Stretch {
+            base: 0,
+            len: 1 << 52,
+        };
+        let accepted = admit(regions, &[all], &[]).expect("good regions");
+        build(accepted, 0, &mut levels)
     }
 
     const AT: [u64; 4] = [0x10000, 0x20000, 0x30000, 0x40000];
@@ -251,33 +241,22 @@ mod tests {
     }
 
     #[test]
-    fn regions_that_are_not_neighbours_in_the_list_are_compared() {
-        let again = Region {
-            base: 0x400_0000,
-            ..FAR
+    fn regions_of_another_brick_are_left_out() {
+        let other = Region { brick: 1, ..FAR };
+        // With one table on each level, there is no room for the second region.
+        assert_eq!(try_build(AT, [1; 4], &[other, NEAR]), Ok(0x40000));
+        assert!(try_build(AT, [1; 4], &[FAR, NEAR]).is_err());
+    }
+
+    #[test]
+    fn a_region_over_the_tables_is_refused_with_its_place_in_the_plan() {
+        let other = Region { brick: 1, ..FAR };
+        let bad = Region {
+            base: AT[2] + 4096,
+            ..NEAR
         };
-        let answer = try_build(AT, [2; 4], &[FAR, NEAR, again]);
-        assert_eq!(answer, Err(Refusal::Meet(0, 2)));
-        let answer = try_build(AT, [2; 4], &[NEAR, FAR, again]);
-        assert_eq!(answer, Err(Refusal::Meet(1, 2)));
-    }
-
-    #[test]
-    fn an_empty_region_is_refused() {
-        let empty = Region { len: 0, ..NEAR };
-        assert_eq!(try_build(AT, [2; 4], &[empty]), Err(Refusal::OutOfRange(0)));
-    }
-
-    #[test]
-    fn a_region_that_is_not_whole_pages_in_the_machine_is_refused() {
-        for (base, len) in [(0x300_0800, 0x1000), (0x300_0800, 0x20_0000)] {
-            let region = Region {
-                base,
-                len,
-                start: 0,
-            };
-            assert_eq!(try_build(AT, [2; 4], &[region]), Err(Refusal::NotWhole(0)));
-        }
+        let answer = try_build(AT, [2; 4], &[other, bad]);
+        assert_eq!(answer, Err(Refusal::CoversTables(1)));
     }
 
     #[test]
@@ -289,6 +268,7 @@ mod tests {
     #[test]
     fn memory_that_fits_large_pages_needs_no_table_of_level_1() {
         let region = Region {
+            brick: 0,
             base: 0x200_0000,
             len: 0x40_0000,
             start: 0,

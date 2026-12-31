@@ -1,5 +1,5 @@
 {
-  "units": ["region_kernel", "table_kernel"],
+  "units": ["region_kernel", "page_kernel", "table_kernel"],
   "theorems": [
     "Wall.isolation",
     "Wall.private_kept",

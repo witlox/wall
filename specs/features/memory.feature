@@ -2,11 +2,11 @@ Feature: Memory (clause M)
   A brick reaches its own memory and nothing else, whatever it does.
 
   @I-M2 @runs
-  Scenario: Two regions that share one byte are refused
+  Scenario: Two regions that share one page are refused
     Given a machine with memory up to 0x40000000
     And a plan with these regions
       | owner    | base      | length    |
-      | firewall | 0x1000000 | 0x1000001 |
+      | firewall | 0x1000000 | 0x1001000 |
       | agent    | 0x2000000 | 0x1000000 |
     When the memory of the plan is checked
     Then the plan is refused because "firewall" and "agent" overlap
@@ -100,7 +100,7 @@ Feature: Memory (clause M)
     Given brick "agent" sees 0x400000 bytes at 0x2000000 of the machine at 0x0
     And it sees 0x2800 bytes at 0x3000000 of the machine at 0x800000
     When its tables are built
-    Then the start is refused because region 1 cannot be mapped completely
+    Then the start is refused because region 1 is not made of whole pages
 
   @I-M7 @runs
   Scenario Outline: Regions at impossible addresses are refused

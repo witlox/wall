@@ -1,9 +1,10 @@
 //! For tests only: page tables in ordinary memory, and the hardware that walks
 //! them, written from AMD's manuals and not from the code under test.
 
+use region::Accepted;
 use std::collections::HashMap;
 use std::hash::BuildHasher;
-use tables::{Level, Refusal, Region, Table, build};
+use tables::{Level, Refusal, Table, build};
 
 /// Where the tables of each level pretend to be in the machine.
 pub const AT: [u64; 4] = [0x10_0000, 0x20_0000, 0x30_0000, 0x40_0000];
@@ -39,17 +40,17 @@ impl Tables {
         }
     }
 
-    /// Runs [`build`] on this memory.
+    /// Runs [`build`] on this memory, for the first brick of the plan.
     ///
     /// # Errors
     /// What [`build`] refuses.
-    pub fn build(&mut self, regions: &[Region]) -> Result<u64, Refusal> {
+    pub fn build(&mut self, accepted: Accepted<'_>) -> Result<u64, Refusal> {
         let mut at = AT.into_iter();
         let mut levels = self.memory.each_mut().map(|tables| Level {
             at: at.next().unwrap_or_default(),
             tables,
         });
-        build(regions, &mut levels)
+        build(accepted, 0, &mut levels)
     }
 
     /// Every word, by its address in the machine.

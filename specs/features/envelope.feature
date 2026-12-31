@@ -6,7 +6,7 @@ Feature: Envelope (clause E)
     Given a machine with memory up to 0x40000000
     And a plan with these regions
       | owner | base       | length    |
-      | agent | 0x3F000000 | 0x1000001 |
+      | agent | 0x3F000000 | 0x1001000 |
     When the memory of the plan is checked
     Then the plan is refused because "agent" does not fit
 

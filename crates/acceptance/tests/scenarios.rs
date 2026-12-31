@@ -7,17 +7,17 @@
 use acceptance::{AT, Page, Tables, Walker, walk};
 use cucumber::gherkin::Step;
 use cucumber::{World, WriterExt, given, then, when, writer};
-use region::{Refusal, Region, admit};
-use std::fmt::Write;
+use region::{Refusal, Region, Stretch, admit};
 use tables::kernel::{leaf, link};
 
 #[derive(Debug, Default, World)]
 struct Machine {
-    limit: u64,
+    usable: Vec<Stretch>,
     owners: Vec<String>,
     regions: Vec<Region>,
+    own: Vec<Stretch>,
     answer: Option<Result<(), Refusal>>,
-    seen: Vec<tables::Region>,
+    seen: Vec<Region>,
     tables: Tables,
     built: Option<Result<u64, tables::Refusal>>,
     walked: (Vec<Page>, usize),
@@ -28,12 +28,14 @@ struct Machine {
 impl Machine {
     /// The answer in the words that the scenarios use.
     fn answer(&self) -> String {
+        let owner = |i: usize| &self.owners[self.regions[i].brick];
         match self.answer.expect("the plan was checked") {
             Ok(()) => "accepted".into(),
-            Err(Refusal::DoesNotFit(i)) => format!("\"{}\" does not fit", self.owners[i]),
-            Err(Refusal::Overlap(i, j)) => {
-                format!("\"{}\" and \"{}\" overlap", self.owners[i], self.owners[j])
-            }
+            Err(Refusal::NotWhole(i)) => format!("{:?} is not made of whole pages", owner(i)),
+            Err(Refusal::NotUsable(i)) => format!("{:?} does not fit", owner(i)),
+            Err(Refusal::CoversOwn(i, _)) => format!("\"monitor\" and {:?} overlap", owner(i)),
+            Err(Refusal::Overlap(i, j)) => format!("{:?} and {:?} overlap", owner(i), owner(j)),
+            Err(other) => format!("{other:?}"),
         }
     }
 }
@@ -45,7 +47,10 @@ fn number(text: &str) -> u64 {
 
 #[given(expr = "a machine with memory up to {word}")]
 fn memory_up_to(machine: &mut Machine, limit: String) {
-    machine.limit = number(&limit);
+    machine.usable.push(Stretch {
+        base: 0,
+        len: number(&limit),
+    });
 }
 
 #[given("a plan with these regions")]
@@ -53,17 +58,24 @@ fn regions(machine: &mut Machine, step: &Step) {
     let table = step.table.as_ref().expect("a table of regions");
     assert_eq!(table.rows[0], ["owner", "base", "length"]);
     for row in &table.rows[1..] {
-        machine.owners.push(row[0].clone());
+        let (base, len) = (number(&row[1]), number(&row[2]));
+        if row[0] == "monitor" {
+            machine.own.push(Stretch { base, len });
+            continue;
+        }
         machine.regions.push(Region {
-            base: number(&row[1]),
-            len: number(&row[2]),
+            brick: machine.owners.len(),
+            base,
+            len,
+            start: 0,
         });
+        machine.owners.push(row[0].clone());
     }
 }
 
 #[when("the memory of the plan is checked")]
 fn check(machine: &mut Machine) {
-    machine.answer = Some(admit(&machine.regions, machine.limit));
+    machine.answer = Some(admit(&machine.regions, &machine.usable, &machine.own).map(|_| ()));
 }
 
 #[then("the plan is accepted")]
@@ -83,7 +95,8 @@ fn sees(machine: &mut Machine, _brick: String, len: String, base: String, start:
 
 #[given(expr = "it sees {word} bytes at {word} of the machine at {word}")]
 fn also_sees(machine: &mut Machine, len: String, base: String, start: String) {
-    machine.seen.push(tables::Region {
+    machine.seen.push(Region {
+        brick: 0,
         base: number(&base),
         len: number(&len),
         start: number(&start),
@@ -92,7 +105,8 @@ fn also_sees(machine: &mut Machine, len: String, base: String, start: String) {
 
 #[given(expr = "brick {string} sees a page with its own tables of level {int}")]
 fn sees_tables(machine: &mut Machine, _brick: String, level: usize) {
-    machine.seen.push(tables::Region {
+    machine.seen.push(Region {
+        brick: 0,
         base: AT[level - 1],
         len: 4096,
         start: 0,
@@ -107,7 +121,14 @@ fn used_before(machine: &mut Machine, _brick: String, base: String) {
 
 #[when("its tables are built")]
 fn built(machine: &mut Machine) {
-    machine.built = Some(machine.tables.build(&machine.seen));
+    let all = Stretch {
+        base: 0,
+        len: 1 << 52,
+    };
+    match admit(&machine.seen, &[all], &[]) {
+        Ok(accepted) => machine.built = Some(machine.tables.build(accepted)),
+        Err(refusal) => machine.answer = Some(Err(refusal)),
+    }
 }
 
 #[when(regex = "^(a core|a device) follows every word in them$")]
@@ -142,7 +163,7 @@ fn leads_inside(machine: &mut Machine) {
 fn leads_nowhere(machine: &mut Machine) {
     for page in &machine.walked.0 {
         let inside =
-            |r: &tables::Region| r.start <= page.guest && page.guest + page.size <= r.start + r.len;
+            |r: &Region| r.start <= page.guest && page.guest + page.size <= r.start + r.len;
         assert!(machine.seen.iter().any(inside), "{page:?}");
     }
 }
@@ -219,21 +240,14 @@ fn levels_used(machine: &mut Machine) {
 
 #[then(regex = "^the start is refused because (.+)$")]
 fn start_refused(machine: &mut Machine, reason: String) {
-    use tables::Refusal::{BadTables, CoversTables, Meet, NotWhole, OutOfRange, TooFewTables};
-    let mut said = String::new();
-    match machine
-        .built
-        .expect("built")
-        .expect_err("the start is refused")
-    {
-        OutOfRange(i) => write!(said, "region {i} is out of range"),
-        Meet(i, j) => write!(said, "regions {i} and {j} meet"),
-        CoversTables(i) => write!(said, "region {i} covers tables"),
-        NotWhole(i) => write!(said, "region {i} cannot be mapped completely"),
-        TooFewTables(level) => write!(said, "there are too few tables of level {level}"),
-        BadTables => write!(said, "the memory for the tables is not usable"),
-    }
-    .expect("a string takes everything");
+    use tables::Refusal::CoversTables;
+    let said = match (machine.answer, machine.built) {
+        (Some(Err(Refusal::NotWhole(i))), None) => format!("region {i} is not made of whole pages"),
+        (Some(Err(Refusal::NotUsable(i))), None) => format!("region {i} is out of range"),
+        (Some(Err(Refusal::Meet(i, j))), None) => format!("regions {i} and {j} meet"),
+        (None, Some(Err(CoversTables(i)))) => format!("region {i} covers tables"),
+        other => format!("{other:?}"),
+    };
     assert_eq!(said, reason);
 }
 
