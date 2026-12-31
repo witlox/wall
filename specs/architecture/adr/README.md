@@ -15,3 +15,4 @@ rewritten to say what holds now.
 | [007](007-shared-page-tables.md) | Cores and devices of a brick share its page tables |
 | [008](008-no-promise-about-time.md) | No promise about time |
 | [009](009-channels-with-two-ends.md) | Bricks meet only in channels with two named ends |
+| [010](010-one-line-of-steps.md) | One line of steps, with the hardware behind an interface |

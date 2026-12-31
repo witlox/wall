@@ -1,11 +1,13 @@
 # Documentation
 
+The same pages are [a website](https://witlox.github.io/wall/), with the scenarios and the documentation of the code.
+
 | Read | For |
 |---|---|
-| [getting-started.md](getting-started.md) | trying it: run an image as a confined process |
+| [getting-started.md](getting-started.md) | what you can try today |
 | [guarantees.md](guarantees.md) | what is promised, what is not, and how far each promise has got |
 | [brief.md](brief.md) | what it is, what is not in scope, and when to stop |
-| [design.md](design.md) | how it works, the configuration, the two modes, prior art |
+| [design.md](design.md) | how it works, what exists of it, the configuration, the two modes, prior art |
 | [hardware.md](hardware.md) | which machines, and why AMD first |
 | [lean.md](lean.md) | what the Lean parts are, why they exist and how they work |
 | [evidence.md](evidence.md) | what has been run, and what has not |
@@ -22,7 +24,7 @@ because the checks read them.
 | [invariants.md](../specs/invariants.md) | each rule, and how far it has got |
 | [features/](../specs/features/) | at least one scenario per rule, often for a part of it, as something you can observe. Scenarios tagged `@runs` are tests, the others wait for code, the monitor or the hardware |
 | [architecture/architecture.md](../specs/architecture/architecture.md) | the parts, who calls whom, and what shows that each rule holds |
-| [architecture/adr/](../specs/architecture/adr/README.md) | the nine decisions that shape the system, with their alternatives |
+| [architecture/adr/](../specs/architecture/adr/README.md) | the decisions that shape the system, with their alternatives |
 | [decisions.md](../specs/decisions.md) | who decided what, and why |
 | [SEED.md](../specs/SEED.md) | the open questions, most important first |
 

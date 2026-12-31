@@ -1,0 +1,52 @@
+name: docs
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MDBOOK: v0.5.4
+  MDBOOK_SHA256: 5222beabd3e37dc5be0d18ff99b79058469354db5c220153a1b92db5ba12be89
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Get mdbook
+        run: |
+          file="mdbook-$MDBOOK-x86_64-unknown-linux-musl.tar.gz"
+          mkdir "$RUNNER_TEMP/mdbook" && cd "$RUNNER_TEMP/mdbook"
+          curl -sSfLO "https://github.com/rust-lang/mdBook/releases/download/$MDBOOK/$file"
+          echo "$MDBOOK_SHA256  $file" | sha256sum -c
+          tar xzf "$file"
+          echo "$PWD" >> "$GITHUB_PATH"
+      - run: make site
+      - name: Documentation of the code
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: |
+          cargo doc --locked --no-deps -p region -p tables -p plan -p wall
+          cp -r target/doc target/site/book/api
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/site/book
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

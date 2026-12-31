@@ -26,6 +26,22 @@ the repository. Then use `/progress`.
 Run `make` before every commit and `make verify` after a change to a proof or a `kernel.rs`. What they check is in
 [verification/](verification/README.md).
 
+## The website
+
+`make site` builds [the website](https://witlox.github.io/wall/) from the same Markdown files, in `target/site/book`.
+It needs [mdbook](https://github.com/rust-lang/mdBook) and fails on a dead link. A new page also needs a line in
+[docs/site.py](docs/site.py). Do not type numbers that can be counted: the page with numbers and two of the badges are
+made from the files.
+
+## Versions
+
+A version is the year, the number of [ADRs](specs/architecture/adr/README.md) and the number of commits, such as
+`v2026.10.40`. It names a state of the repository and promises nothing about compatibility. The [release
+workflow](.github/workflows/release.yml) makes the tag, after all checks and only if the owner has approved every
+claim. Nobody tags by hand. Releases are marked as pre-release until there is a monitor that ran on a real machine and
+was reviewed. The crates are not published and stay at 0.0.0. The number that a monitor carries (`I-S15`) is a
+different one.
+
 ## Approval
 
 Only the owner approves what is claimed, in their own terminal, with `make approve`. Claude is set up not to.

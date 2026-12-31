@@ -76,6 +76,21 @@ line that `runc` speaks, so existing orchestrators can call it.
 brick next to the old one, and the next plan leaves the old one out. The layer above does that. A brick that joins an
 existing channel or needs a device the old one owns cannot overlap with it: there the old one stops first.
 
+## What exists
+
+The text above describes the finished system. This much of it is written:
+
+| Crate | Does | State |
+|---|---|---|
+| [`region`](../crates/region/src/lib.rs) | decides which memory a brick can have | decisions proved |
+| [`tables`](../crates/tables/src/lib.rs) | fills the page tables of one brick | decisions proved, the rest tested. No CPU has walked them |
+| [`plan`](../crates/plan/src/lib.rs) | reads and writes a plan: a fixed layout for at most 32 bricks and 256 ranges of memory, without devices and channels so far | tested |
+| [`wall`](../crates/wall/src/lib.rs) | goes from a signed plan to running bricks, or says why not | decisions proved, the rest tested on a test board. It ends no brick yet |
+| [`acceptance`](../crates/acceptance/src/lib.rs) | the test board, and the scenarios | for tests only |
+
+The monitor for AMD and the engine come later. The order, and what each part offers the others, is in
+[the architecture](../specs/architecture/architecture.md).
+
 ## Configuration
 
 *(proposed, not built)* A person writes the configuration as text and the engine turns it into the plan: it looks up

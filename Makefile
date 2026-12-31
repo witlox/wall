@@ -1,6 +1,6 @@
 ANNEAL := 0.2.0-alpha.17
 
-.PHONY: all check test verify setup approve approved
+.PHONY: all check test verify setup site approve approved
 all: check test
 	python3 verification/verify.py theorem bridge
 
@@ -15,6 +15,10 @@ test:
 
 verify:
 	python3 verification/verify.py
+
+# Needs mdbook. The result is in target/site/book.
+site:
+	python3 docs/site.py
 
 setup:
 	cargo install --locked cargo-anneal@$(ANNEAL)

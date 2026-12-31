@@ -58,9 +58,10 @@ adversary before a spec goes to the owner, and both before a change is called do
 
 ## Commands
 
-    make            gates, their self-test, clippy, tests, theorem (seconds)
+    make            gates, their self-test, clippy, tests, theorem, bridge (seconds)
     make verify     all proofs, about a minute per unit
     make approved   fails while a statement file differs from what the owner approved
+    make site       builds the website and checks its links, needs mdbook
     make approve    for the owner only
 
 ## With the owner

@@ -1,0 +1,39 @@
+name: release
+# Started by hand. The version is the year, the number of ADRs and the number of commits.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: The owner has approved every claim
+        run: make approved
+      - name: Tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          adrs=$(find specs/architecture/adr -name '[0-9]*.md' | wc -l)
+          version="v$(date -u +%Y).$adrs.$(git rev-list --count HEAD)"
+          if git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
+            echo "$version exists, nothing has changed since."
+            exit 0
+          fi
+          gh release create "$version" --target "$GITHUB_SHA" --title "$version" \
+            --prerelease --generate-notes --notes-file - <<'NOTES'
+          A state of the repository, with all checks passed and every claim approved by the owner. There is nothing
+          to install, and nothing here protects anything yet. How far it is: https://witlox.github.io/wall/docs/status.html
+          NOTES

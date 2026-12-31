@@ -29,8 +29,8 @@ Next is slice 3: bricks end, the control brick hands over a plan, and the power 
 until devices. Decisions 57 to 59 wait for the owner.
 
 Known weak spots:
-- Of the 96 scenarios in `specs/features/`, 43 run. 14 wait for code, 29 for the monitor and 10 for a real machine.
-  Many show only a part of their rule.
+- Many scenarios wait for code, for the monitor or for a real machine, and many show only a part of their rule. The
+  [current numbers](https://witlox.github.io/wall/numbers.html) are counted from the files.
 - Nothing ends a brick yet. `wall` already has the lines for that, and for plans that arrive while bricks run, but at
   boot nothing runs. Unit tests cover `changes`, and nothing covers those lines in `follow` and `build`. Of 62 planted
   faults the tests catch 56, five of the others are in these lines and one changes nothing. A review found 14 faults

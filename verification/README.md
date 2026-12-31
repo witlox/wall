@@ -26,7 +26,8 @@ the hardware itself. `build` in `crates/tables`, which fills the page tables, is
 it.
 
 How far each rule has got is a status in [specs/invariants.md](../specs/invariants.md), which also says what each status
-means. 
+means.
+
 ## Commands
 
 | Command | Does | Takes |
@@ -70,5 +71,7 @@ approved` fails after any change to them.
 
 ## CI
 
-[The workflow](../.github/workflows/ci.yml) runs `make check test` in one job and `make verify` in another, for each
+[ci](../.github/workflows/ci.yml) runs `make check test` in one job and `make verify` in another, for each
 push to `main` and each pull request. It does not run `make approved` or the prototypes.
+[docs](../.github/workflows/docs.yml) builds the website and fails on a dead link. [release](../.github/workflows/release.yml)
+is started by hand, runs all checks and `make approved`, and then tags a version.

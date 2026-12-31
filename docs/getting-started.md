@@ -1,18 +1,47 @@
 # Getting started
 
-**There is no finished tool yet.** The engine and the monitor described in [design.md](design.md) do not exist. What
-you can try today is `unbox`, a prototype that takes a container image and runs its program as a confined Linux
-process. The program gets the files, ports and system calls you name, and nothing else.
+**There is no finished tool yet.** The engine does not exist, and neither does a monitor that boots. Two things you can
+try today:
 
-It shares your kernel, so it does not hold against a program with a kernel exploit. Do not use it to protect anything.
+| Try | Shows | Needs |
+|---|---|---|
+| [the monitor's decisions](#watch-the-monitor-decide) | what the monitor will accept and refuse, on a machine that exists only in memory | Rust |
+| [`unbox`](#run-an-image-as-a-confined-process) | a container image that runs as a confined Linux process | Linux, root, Rust, Docker |
 
-## What you need
+Do not use either to protect anything.
+
+## Watch the monitor decide
+
+    git clone https://github.com/witlox/wall.git
+    cd wall
+    cargo test -p acceptance --test scenarios
+
+Each scenario gives a signed plan to the code that will run in the monitor, and prints what happens. For example:
+
+```
+Scenario Outline: A program that is not what the plan names does not start
+ ✔  Given a signed plan that would be accepted
+ ✔  And one byte of the first program of "control" is changed
+ ✔  When the machine starts with that plan
+ ✔  Then the plan is refused because the program of "control" is not what the plan names
+```
+
+The signatures, digests and page tables are real. The machine is not: it is a piece of memory in the test. All scenarios
+are in [specs/features/](../specs/features/README.md), also those that wait for something.
+
+## Run an image as a confined process
+
+`unbox` is a prototype. It takes a container image and runs its program as a confined Linux process. The program gets
+the files, ports and system calls you name, and nothing else. It shares your kernel, so it does not hold against a
+program with a kernel exploit.
+
+### What you need
 
 - x86-64 Linux with kernel 6.7 or later and Landlock switched on
 - root, because `unbox` starts as root and then gives it up
 - Rust, to build it, and Docker, here only to fetch and unpack an image
 
-## Run a web server
+### Run a web server
 
 Build it:
 
@@ -39,14 +68,14 @@ Run it. `web-stage` is a folder that must not exist yet:
 
 Open <http://127.0.0.1:8080>. Stop it with Ctrl-C, and run `sudo rm -r web-stage` before the next run.
 
-## See it refuse
+### See it refuse
 
 | Change | What happens |
 |---|---|
 | `--env SERVER_PORT=8081`, still with `--bind 8080` | the server cannot open port 8081: *Permission denied* |
 | remove the line `listen` from a copy of `sws.sys` and use that | the kernel ends the program: *Bad system call* |
 
-## Your own image
+### Your own image
 
 | Option | Gives the program |
 |---|---|

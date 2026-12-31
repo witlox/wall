@@ -1,0 +1,14 @@
+# Used by docs/site.py, which copies it to target/site.
+[book]
+title = "wall"
+description = "A very small isolation engine"
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/witlox/wall"
+site-url = "/wall/"
