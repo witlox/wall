@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Checks every proof listed in manifest.json. Needs cargo-anneal and its toolchain.
+
+verify.py            theorem and all units
+verify.py theorem    the theorem only (seconds)
+verify.py NAME       one unit
+"""
+import json, os, pathlib, re, subprocess, sys, tempfile
+
+HERE = pathlib.Path(__file__).resolve().parent
+os.chdir(HERE)  # Lean refuses files outside the current directory
+MANIFEST = json.loads((HERE / "manifest.json").read_text())
+AXIOMS = {"propext", "Quot.sound"}
+
+
+def fail(message):
+    sys.exit(f"verify: FAIL: {message}")
+
+
+def lean_bin():
+    if "LEAN_BIN" in os.environ:
+        return pathlib.Path(os.environ["LEAN_BIN"]).parent
+    cache = pathlib.Path(os.environ.get("XDG_CACHE_HOME", pathlib.Path.home() / ".cache"))
+    found = sorted(cache.glob("anneal/toolchain/*/lean/bin/lean"))
+    if len(found) != 1:
+        fail(f"expected one Anneal toolchain, found {len(found)}; run `make setup` or set LEAN_BIN")
+    return found[0].parent
+
+
+def theorem():
+    names = MANIFEST["theorems"]
+    tools = lean_bin()
+    libdir = subprocess.run([tools / "lean", "--print-libdir"], check=True, text=True,
+                            capture_output=True).stdout.strip()
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}",
+               "LEAN_PATH": f"{tmp}:{libdir}/lean:{libdir}"}
+        for module in ("Statement", "Proof"):
+            run = subprocess.run([tools / "lean", "-o", f"{tmp}/{module}.olean",
+                                  HERE / "theorem" / f"{module}.lean"],
+                                 env=env, text=True, capture_output=True)
+            if run.returncode or run.stdout.strip():
+                fail(f"{module}.lean:\n{run.stdout}{run.stderr}")
+        audit = pathlib.Path(tmp, "Audit.lean")
+        audit.write_text("import Proof\n" + "".join(f"#print axioms {n}\n" for n in names))
+        run = subprocess.run([tools / "lean", audit], env=env, text=True, capture_output=True)
+        text = re.sub(r"\n\s+", " ", run.stdout)
+        for name in names:
+            line = next((l for l in text.splitlines() if l.startswith(f"'{name}' ")), None)
+            if line is None:
+                fail(f"{name} does not exist\n{run.stdout}{run.stderr}")
+            used = re.search(r"\[(.*)\]", line)
+            extra = set(re.split(r",\s*", used[1])) - AXIOMS if used else set()
+            if extra:
+                fail(f"{name} rests on {sorted(extra)}")
+        # A second, independent checker replays the proofs.
+        config = pathlib.Path(tmp, "nanoda.json")
+        config.write_text(json.dumps({
+            "use_stdin": True, "permitted_axioms": sorted(AXIOMS),
+            "unpermitted_axiom_hard_error": True, "nat_extension": True,
+            "string_extension": True, "print_success_message": False}))
+        export = subprocess.run([tools / "leanexport", "Proof", "--", *names],
+                                env=env, capture_output=True)
+        if export.returncode or not export.stdout:
+            fail(f"leanexport: {export.stderr.decode()}")
+        replay = subprocess.run([tools / "nanoda_bin", config], input=export.stdout,
+                                capture_output=True)
+        if replay.returncode:
+            fail(f"replay: {replay.stderr.decode()}")
+    print(f"verify: theorem OK, {len(names)} declarations, checked twice")
+
+
+def units(names):
+    receipts = HERE / "receipts"
+    receipts.mkdir(exist_ok=True)
+    for name in names:
+        (receipts / f"{name}.json").unlink(missing_ok=True)
+    with tempfile.NamedTemporaryFile("w", suffix=".json", dir=HERE) as batch:
+        json.dump({"schema_version": 1, "units": [
+            {"id": n, "request": f"{n}/request.json", "receipt_out": f"receipts/{n}.json"}
+            for n in names]}, batch)
+        batch.flush()
+        run = subprocess.run(["cargo-anneal", "anneal", "verify", "--batch", batch.name,
+                              "--batch-jobs", str(min(4, os.cpu_count() or 1))])
+    if run.returncode:
+        fail("Anneal")
+    for name in names:
+        receipt = json.loads((receipts / f"{name}.json").read_text())
+        if receipt.get("status") != "crate_verified" or receipt.get("taint_reasons") != []:
+            fail(f"{name}: {receipt.get('status')} {receipt.get('taint_reasons')}")
+        extra = set(receipt["audit"]["axioms"]) - AXIOMS
+        if extra:
+            fail(f"{name} rests on {sorted(extra)}")
+    print(f"verify: units OK, {', '.join(names)}")
+
+
+if __name__ == "__main__":
+    wanted = sys.argv[1:]
+    unknown = set(wanted) - {"theorem", *MANIFEST["units"]}
+    if unknown:
+        fail(f"unknown: {sorted(unknown)}")
+    if not wanted or "theorem" in wanted:
+        theorem()
+    chosen = [u for u in MANIFEST["units"] if not wanted or u in wanted]
+    if chosen:
+        units(chosen)

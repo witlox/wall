@@ -1,0 +1,10 @@
+[package]
+name = "unbox"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+libc = "0.2"
+serde_json = "1"
+goblin = "0.9"
+landlock = "0.4"
+seccompiler = "0.5"

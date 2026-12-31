@@ -1,0 +1,15 @@
+{
+  "units": ["region_kernel"],
+  "theorems": [
+    "Wall.isolation",
+    "Wall.no_residue",
+    "Wall.envelope_never_grows",
+    "Wall.channel_survives",
+    "Wall.replacement_joins",
+    "Wall.stranger_is_refused",
+    "Wall.isolation_nonvacuous",
+    "Wall.mapped_is_needed",
+    "Wall.dma_is_needed",
+    "Wall.wiped_is_needed"
+  ]
+}

@@ -1,0 +1,7 @@
+table ip channel {
+  chain agent {
+    type filter hook input priority 0; policy accept;
+    iifname "agent0" ip daddr 203.0.113.10 tcp dport 443 counter accept
+    iifname "agent0" counter drop
+  }
+}
