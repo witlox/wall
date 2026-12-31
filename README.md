@@ -11,22 +11,20 @@ so ours is called `bricks`.
 
 | Read | For |
 |---|---|
+| [Getting started](docs/getting-started.md) | trying it: run an image as a confined process |
+| [Guarantees](docs/guarantees.md) | what is promised, what is not, and how far each promise has got |
 | [Brief](docs/brief.md) | what it is, what is not in scope, and when to stop |
 | [Design](docs/design.md) | how it works, prior art |
 | [Theorem](specs/theorem.md) | what isolation means here, exactly |
 | [Evidence](docs/evidence.md) | what has been run, and what has not |
-| [Getting started](docs/getting-started.md) | setting up a machine and the first session |
-| [All documentation](docs/README.md) | the rest: hardware, verification, status, decisions, open questions |
+| [All documentation](docs/README.md) | the rest: hardware, status, decisions, open questions |
+| [Contributing](CONTRIBUTING.md) | setting up a machine to change it |
 
-State on 2026-12-31: the isolation theorem is proved over an abstract machine, one Rust kernel is proved against
-its compiled form, and there are four prototypes. Three are small monitors that ran only in an emulator (QEMU, Arm).
-The fourth, `unbox`, has no monitor and ran directly on x86-64 Linux. There is no engine yet, and no monitor for
-AMD. Do not use it to protect anything.
-
-    git clone https://github.com/witlox/wall.git && cd wall
-    make setup    # once: Anneal and its pinned Lean toolchain
-    make          # fast checks, before every commit
-    make verify   # all proofs
+State on 2026-12-31: the memory, device and channel parts of the theorem are proved over an abstract machine. Cores,
+fail closed and signatures are only stated. The compiled form of one Rust kernel is proved against its spec. There are
+four prototypes. Three are small monitors that ran only in an emulator (QEMU, Arm). The fourth, `unbox`, has no
+monitor and ran directly on x86-64 Linux. There is no engine yet, and no monitor for AMD. Do not use it to protect
+anything.
 
 Questions and problems go to the [issues](https://github.com/witlox/wall/issues). Licensed under
 [Apache-2.0](LICENSE).

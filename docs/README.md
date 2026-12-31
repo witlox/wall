@@ -2,12 +2,13 @@
 
 | Read | For |
 |---|---|
+| [getting-started.md](getting-started.md) | trying it: run an image as a confined process |
+| [guarantees.md](guarantees.md) | what is promised, what is not, and how far each promise has got |
 | [brief.md](brief.md) | what it is, what is not in scope, and when to stop |
-| [design.md](design.md) | how it works, the two modes, prior art |
+| [design.md](design.md) | how it works, the configuration, the two modes, prior art |
 | [hardware.md](hardware.md) | which machines, and why AMD first |
-| [verification.md](verification.md) | how proofs reach the code, and what the checks catch |
+| [lean.md](lean.md) | what the Lean parts are, why they exist and how they work |
 | [evidence.md](evidence.md) | what has been run, and what has not |
-| [getting-started.md](getting-started.md) | setting up a machine and the first session |
 | [status.md](status.md) | where the project is now, and its known weak spots |
 
 ## Specifications
@@ -25,5 +26,7 @@ because the checks read them.
 ## Elsewhere
 
 - [prototypes/](../prototypes/README.md): the four experiments behind [evidence.md](evidence.md)
+- [CONTRIBUTING.md](../CONTRIBUTING.md): setting up a machine to change wall, and the first session
+- [verification/](../verification/README.md): how proofs reach the code, and what the checks catch
 - [CLAUDE.md](../CLAUDE.md) and [.claude/](../.claude/README.md): the rules of work, and the skills and agents that
   follow them

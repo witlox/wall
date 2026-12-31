@@ -1,6 +1,7 @@
 # Verification
 
-How a sentence about isolation becomes a proof about compiled code, and what checks it.
+How a sentence about isolation becomes a proof about compiled code, and what checks it. If Lean is new to you, start with
+[docs/lean.md](../docs/lean.md).
 
 ## How the proof reaches the code
 
@@ -11,18 +12,17 @@ theorem/Proof.lean          the claims follow from the rules WF and Admit
 specs/invariants.md         each rule, and how far it has got
 <unit>/Spec.lean            what one Rust function must decide, approved by the owner
 <unit>/Proof.lean           the compiled function decides exactly that
-crates/**/kernel.rs         the function, called by real code
+crates/**/kernel.rs         the function, which other code has to call
 attack tests                the hardware does what the axioms say
 ```
 
 Two limits shape the code. First, Anneal reasons about functions over plain numbers, without pointers, and its
 authors call it alpha software. Every decision therefore goes into a small `kernel.rs`, and the code that writes
 registers and tables only carries decisions out. Second, no proof here covers that carrying out: assembly, the
-page-table writes and the hardware itself are covered by attack tests and by review.
+page-table writes and the hardware itself are to be covered by attack tests and by review, once it exists.
 
 How far each rule has got is a status in [specs/invariants.md](../specs/invariants.md), which also says what each status
-means. The files are in [verification/](../verification).
-
+means. 
 ## Commands
 
 | Command | Does | Takes |
@@ -50,8 +50,9 @@ The self-test breaks a copy of the repository in 13 such ways and expects every 
 
 `verification/verify.py` accepts two of Lean's own axioms, `propext` and `Quot.sound`, and nothing else. Lean checks the
 theorem and a second checker, nanoda, replays it. Anneal compiles the function from `crates/` and checks the proof
-against the result. The assumptions that no proof covers are A1 to A5 in
-[specs/theorem.md](../specs/theorem.md).
+against the result. No proof covers the assumptions A1 to A6 in
+[specs/theorem.md](../specs/theorem.md), the loop in `admit` around the proved function, or the step from the rules in
+the model to the code. Closing that last one is phase 1 in [docs/status.md](../docs/status.md).
 
 ## Approval
 
