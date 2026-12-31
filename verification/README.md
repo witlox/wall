@@ -10,16 +10,17 @@ specs/theorem.md            words, approved by the owner
 theorem/Statement.lean      the same in Lean, approved by the owner
 theorem/Proof.lean          the claims follow from the rules WF and Admit
 specs/invariants.md         each rule, and how far it has got
-<unit>/Spec.lean            what one Rust function must decide, approved by the owner
-<unit>/Proof.lean           the compiled function decides exactly that
-crates/**/kernel.rs         the function, which other code has to call
+<unit>/Spec.lean            what a few Rust functions must decide, approved by the owner
+<unit>/Proof.lean           the compiled functions decide exactly that
+crates/**/kernel.rs         the functions, which other code has to call
 attack tests                the hardware does what the axioms say
 ```
 
-Two limits shape the code. First, Anneal reasons about functions over plain numbers, without pointers, and its
-authors call it alpha software. Every decision therefore goes into a small `kernel.rs`, and the code that writes
-registers and tables only carries decisions out. Second, no proof here covers that carrying out: assembly, the
-page-table writes and the hardware itself are to be covered by attack tests and by review, once it exists.
+Two limits shape the code. First, Anneal reasons about functions over plain numbers, without pointers, and its authors
+call it alpha software. Every decision therefore goes into a small `kernel.rs`, and the code that writes registers and
+tables only carries decisions out. Second, no proof here covers that carrying out: assembly, the page-table writes and
+the hardware itself. `build` in `crates/tables`, which fills the page tables, is tested on examples. The rest does not
+exist yet, and attack tests and review are to cover it.
 
 How far each rule has got is a status in [specs/invariants.md](../specs/invariants.md), which also says what each status
 means. 
@@ -49,11 +50,11 @@ The self-test breaks a copy of the repository in 17 such ways and expects every 
 
 ## What the proofs rest on
 
-`verification/verify.py` accepts two of Lean's own axioms, `propext` and `Quot.sound`, and nothing else. Lean checks the
-theorem and a second checker, nanoda, replays it. Anneal compiles the function from `crates/` and checks the proof
-against the result. No proof covers the assumptions A1 to A6 in
-[specs/theorem.md](../specs/theorem.md), the loop in `admit` around the proved function, or the step from the rules in
-the model to the code. Closing that last one is phase 1 in [docs/status.md](../docs/status.md).
+`verification/verify.py` accepts two of Lean's own axioms, `propext` and `Quot.sound`, and nothing else. Lean checks
+the theorem and a second checker, nanoda, replays it. Anneal compiles the functions from `crates/` and checks the
+proofs against the result. No proof covers the assumptions A1 to A6 in [specs/theorem.md](../specs/theorem.md), the
+loop in `admit` and `build` around the proved functions, or the step from the rules in the model to the code. Closing
+that last one is phase 1 in [docs/status.md](../docs/status.md).
 
 ## Approval
 

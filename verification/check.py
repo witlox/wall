@@ -170,7 +170,7 @@ def self_test():
         "needs ['code', 'test']": edit(inv, "| D | SPECIFIED |", "| D | ENFORCED |"),
         "has no invariant": edit("specs/theorem.md", "| **(M)**", "| **(Q)** | x | x |\n| **(M)**"),
         "is not defined": edit("docs/design.md", "\n", "\nI-M99\n"),
-        "nothing calls it": edit("crates/region/src/lib.rs", "kernel::region_fits(", "kernel_region_fits_no("),
+        "nothing calls it": edit("crates/region/src/kernel.rs", "pub const fn", "pub const fn unused() {}\npub const fn"),
         "no verification unit": add("crates/region/src/other_kernel.rs", "pub const fn x() {}\n"),
         "Rust copies": add("verification/region_kernel/copy.rs", ""),
         "contains sorry": edit("verification/theorem/Proof.lean", "exact h.wiped g hg", "sorry"),

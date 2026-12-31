@@ -3,7 +3,8 @@
 //! have no address in common.
 //!
 //! No dependencies and scalars only, so Anneal proves the compiled bodies in
-//! place (`verification/region_kernel`). [`crate::admit`] is the only caller.
+//! place (`verification/region_kernel`). [`crate::admit`] calls them, and so does
+//! `build` in `crates/tables`.
 
 /// Whether `[base, base + len)` is not empty and ends at or below `limit`.
 /// Written without `base + len`, which could wrap.

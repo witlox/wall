@@ -14,13 +14,13 @@ the rule is right. Raise a status only when the evidence for it exists.
 
 | ID | Rule | Clause | Status | Evidence |
 |---|---|---|---|---|
-| I-M1 | A brick's second-stage tables map only frames the brick holds | M | MODELLED | lean:WF.mapped lean:mapped_is_needed |
+| I-M1 | A brick's second-stage tables map only frames the brick holds | M | PROVEN | lean:WF.mapped lean:mapped_is_needed unit:table_kernel code:crates/tables/src/lib.rs::build test:crates/acceptance/tests/scenarios.rs::leads_inside test:crates/acceptance/tests/scenarios.rs::leads_nowhere |
 | I-M2 | No address is in two regions of a plan | M | PROVEN | unit:region_kernel code:crates/region/src/lib.rs::admit test:crates/region/src/lib.rs::one_shared_byte_is_refused_in_either_order |
 | I-M3 | The monitor's own memory is held by no brick | M | MODELLED | lean:Owner.holds |
-| I-M4 | An entry that points to a further table points only into the memory that holds this brick's tables of the level below | M | SPECIFIED | |
-| I-M5 | Each brick has its own memory for the tables of each level, apart from all other memory. It is wiped first, and after that each word in it comes from `leaf` or `link` for that level and that brick's regions | M | SPECIFIED | |
+| I-M4 | An entry that points to a further table points only into the memory that holds this brick's tables of the level below | M | PROVEN | unit:table_kernel code:crates/tables/src/lib.rs::build test:crates/tables/src/lib.rs::a_page_or_table_below_its_place_maps_nothing test:crates/acceptance/tests/scenarios.rs::levels_match |
+| I-M5 | Each brick has its own memory for the tables of each level, apart from all other memory. It is wiped first, and after that each word in it comes from `leaf` or `link` for that level and that brick's regions | M | SPECIFIED | code:crates/tables/src/lib.rs::build test:crates/acceptance/tests/scenarios.rs::nothing_left |
 | I-M6 | A core that runs a brick walks that brick's tables, from its table of level 4, with four levels and without protection keys (`CR4.LA57` and `CR4.PKE` are 0), and entry 0 of the monitor's PAT is write-back | M | SPECIFIED | |
-| I-M7 | A brick starts only if every page of its regions is mapped. Two of its regions never meet at the addresses the brick sees, and these stay below 2^48 | M | SPECIFIED | |
+| I-M7 | A brick starts only if every page of its regions is mapped. Two of its regions never meet at the addresses the brick sees, and these stay below 2^48 | M | SPECIFIED | code:crates/tables/src/lib.rs::build test:crates/tables/src/lib.rs::a_region_that_is_not_whole_pages_in_the_machine_is_refused |
 | I-D1 | A device reaches only memory that the brick holding it reaches | D | MODELLED | lean:WF.dma lean:dma_is_needed |
 | I-D2 | A device's interrupts reach only cores of the brick that holds it | D | SPECIFIED | |
 | I-D3 | A device is reset, with the memory inside it, before another brick gets it | D | SPECIFIED | |

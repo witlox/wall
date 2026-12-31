@@ -9,6 +9,7 @@ dependencies = [
  "cucumber",
  "futures",
  "region",
+ "tables",
 ]
 
 [[package]]
@@ -984,6 +985,13 @@ dependencies = [
  "quote",
  "sealed",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "tables"
+version = "0.0.0"
+dependencies = [
+ "region",
 ]
 
 [[package]]

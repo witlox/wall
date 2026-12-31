@@ -32,54 +32,88 @@ Feature: Memory (clause M)
     When the memory of the plan is checked
     Then the plan is refused because "monitor" and "agent" overlap
 
-  @I-M1 @waits-code
-  Scenario: The tables of a brick lead to its own memory only
-    Given brick "agent" has 4 MB at 0x2000000, which it sees at 0x0
-    When its tables are built and then walked for each page up to 1 GB
-    Then each page below 4 MB leads to the same place in its memory
-    And every other page leads nowhere
-
-  @I-M1 @waits-code
-  Scenario: A page that is partly outside the region is not mapped
-    Given brick "agent" has a region that ends in the middle of a page
-    When the entry for its last page is made
-    Then the entry is empty
-
-  @I-M4 @waits-code
-  Scenario: An entry cannot point to a table of another brick
-    Given bricks "agent" and "firewall" each have memory for their tables
-    When an entry for "agent" is made that points to a table of "firewall"
-    Then the entry is empty
-
-  @I-M4 @I-M5 @waits-code
-  Scenario: An entry cannot point to a table of the wrong level
-    Given brick "agent" has separate memory for its tables of each level
-    When an entry in a table of level 3 is made that points to one of its own tables of level 1
-    Then the entry is empty
-
-  @I-M5 @waits-code
-  Scenario: What an earlier brick left in the tables is gone
-    Given the memory for the tables of "agent" is full of entries of an earlier brick
-    When the tables of "agent" are built and then walked
-    Then no address leads to memory of the earlier brick
-
-  @I-M7 @waits-code
-  Scenario: A brick with a hole in its memory does not start
-    Given brick "agent" has a region that cannot be mapped completely
+  @I-M1 @I-D1 @runs
+  Scenario Outline: The tables of a brick lead to its own memory only
+    Given brick "agent" sees <length> bytes at <base> of the machine at <start>
     When its tables are built
-    Then the start is refused and names that region
+    And <walker> follows every word in them
+    Then each page of its regions leads to its own place, to read, write and run
+    And no other address leads anywhere
 
-  @I-M7 @waits-code
+    Examples:
+      | length   | base      | start    | walker |
+      | 0x400000 | 0x2000000 | 0x0      | a core |
+      | 0x400000 | 0x2000000 | 0x0      | a device |
+      | 0x403000 | 0x23FE000 | 0x7FE000 | a core |
+      | 0x403000 | 0x23FE000 | 0x7FE000 | a device |
+      | 0x400000 | 0x2001000 | 0x0 | a core |
+      | 0x400000 | 0x2001000 | 0x0 | a device |
+      | 0x400000 | 0x2000000 | 0xFFFFFFC00000 | a core |
+      | 0x400000 | 0x2000000 | 0xFFFFFFC00000 | a device |
+
+  @I-M1 @runs
+  Scenario: A page that is partly outside the region is not mapped
+    Given brick "agent" sees 0x2800 bytes at 0x2000000 of the machine at 0x0
+    When the entry for the page at 0x2000 is made
+    Then the entry is empty
+    And the entry for the page at 0x1000 leads to 0x2001000
+
+  @I-M4 @runs
+  Scenario: An entry cannot point to a table of another brick
+    Given the tables of "agent" are at 0x100000 and those of "firewall" at 0x200000
+    When an entry for "agent" is made that points to 0x200000
+    Then the entry is empty
+    And an entry for "agent" that points to 0x100000 is not empty
+
+  @I-M4 @I-M5 @runs
+  Scenario: Cores and devices read each table at the level it was made for
+    Given brick "agent" sees 0x403000 bytes at 0x23FE000 of the machine at 0x7FE000
+    When its tables are built
+    Then each entry that points to a table points to memory for the level below
+    And there are such entries on levels 2, 3 and 4
+
+  @I-M5 @runs
+  Scenario: What an earlier brick left in the tables is gone
+    Given the memory for the tables of "agent" is full of entries for 0x3000000
+    And brick "agent" sees 0x400000 bytes at 0x2000000 of the machine at 0x0
+    When its tables are built
+    And a core follows every word in them
+    Then each page of its regions leads to its own place, to read, write and run
+    And no other address leads anywhere
+    And nothing else is left in the memory for its tables
+
+  @I-M5 @runs
+  Scenario Outline: A brick does not get its own tables as memory
+    Given brick "agent" sees a page with its own tables of level <level>
+    When its tables are built
+    Then the start is refused because region 0 covers tables
+
+    Examples:
+      | level |
+      | 1     |
+      | 2     |
+      | 3     |
+      | 4     |
+
+  @I-M7 @runs
+  Scenario: A brick with a hole in its memory does not start
+    Given brick "agent" sees 0x400000 bytes at 0x2000000 of the machine at 0x0
+    And it sees 0x2800 bytes at 0x3000000 of the machine at 0x800000
+    When its tables are built
+    Then the start is refused because region 1 cannot be mapped completely
+
+  @I-M7 @runs
   Scenario Outline: Regions at impossible addresses are refused
-    Given brick "agent" has a region that it sees at 0x0
-    And a second one that it sees at <second>, each 2 MB long
+    Given brick "agent" sees 0x200000 bytes at 0x2000000 of the machine at 0x0
+    And it sees 0x200000 bytes at 0x3000000 of the machine at <second>
     When its tables are built
     Then the start is refused because <reason>
 
     Examples:
-      | second          | reason                        |
-      | 0x100000        | the two regions meet          |
-      | 0x1000000000000 | the second one is out of range |
+      | second          | reason                   |
+      | 0x100000        | regions 0 and 1 meet     |
+      | 0x1000000000000 | region 1 is out of range |
+      | 0xFFFFFFF00000  | region 1 is out of range |
 
   @I-M1 @waits-monitor
   Scenario: Root in one brick cannot read its neighbour

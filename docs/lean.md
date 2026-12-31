@@ -12,7 +12,7 @@ There are two kinds of Lean here:
 | Part | Is about | Files |
 |---|---|---|
 | The theorem | isolation as an idea: an imagined machine with memory, bricks and devices | `verification/theorem/` |
-| The units | one real Rust function each, in the form the compiler made of it | `verification/<unit>/`, now only `region_kernel` |
+| The units | a few small Rust functions each, in the form the compiler made of it | `verification/<unit>/`, now `region_kernel` and `table_kernel` |
 
 Both are split in the same way. One file says **what is claimed** and is meant to be read: `Statement.lean` or
 `Spec.lean`. The other shows **that it is true**, and only the computer has to read it: `Proof.lean`.

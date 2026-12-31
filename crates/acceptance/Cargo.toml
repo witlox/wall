@@ -7,6 +7,9 @@ repository.workspace = true
 publish = false
 
 # For tests only. No crate that ships may depend on this one.
+[dependencies]
+tables = { path = "../tables" }
+
 [dev-dependencies]
 cucumber = "0.23"
 futures = { version = "0.3", default-features = false, features = ["executor"] }
